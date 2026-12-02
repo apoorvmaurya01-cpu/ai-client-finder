@@ -1,26 +1,140 @@
-import React,{useState}from"react";
-import{createRoot}from"react-dom/client";
-import{Search,Users,Save,ExternalLink,Trash2,Download,Plus,Globe,Briefcase,Copy}from"lucide-react";
-import"./style.css";
-const services=["Video Editing","Graphic Design","Web Development","Social Media Management","Copywriting","SEO","Animation & Motion Design","Photography","Other"];
-const KEY="acf_saved_leads_v1";
-function App(){
-const[q,Sq]=useState({service:"Video Editing",market:"India",location:"Lucknow, India",niche:"cafes, restaurants and local brands",need:"inconsistent reels or weak social content"});
-const[leads,Sl]=useState(()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return[]}});
-const[view,Sv]=useState("find"),[form,Sf]=useState({name:"",website:"",opportunity:"",source_url:"",pitch:""}),[notice,Sn]=useState(""),[filter,Sfilter]=useState("");
-function persist(next){Sl(next);localStorage.setItem(KEY,JSON.stringify(next))}
-function search(){const term=q.service==="Video Editing"?"Instagram reels video content":q.service==="Graphic Design"?"branding logo social media design":q.service==="Web Development"?"business website":q.service+" services";const query=[q.niche,q.location,term,q.need].filter(Boolean).join(" ");window.open("https://www.google.com/search?q="+encodeURIComponent(query),"_blank","noopener,noreferrer");}
-function save(e){e.preventDefault();if(!form.name.trim()||!form.opportunity.trim()){Sn("Add a business name and a specific opportunity first.");return}const next=[{...form,service:q.service,location:q.location,created_at:new Date().toISOString(),id:crypto.randomUUID()},...leads];persist(next);Sf({name:"",website:"",opportunity:"",source_url:"",pitch:""});Sn("Lead saved in this browser.");}
-function remove(id){persist(leads.filter(x=>x.id!==id))}
-function exportData(){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(leads,null,2)],{type:"application/json"}));a.href=u;a.download="client-finder-leads.json";a.click();URL.revokeObjectURL(u)}
-function draft(){return "Hi "+(form.name||"team")+",\n\nI’m Apoorv, an independent freelancer based in India. I came across your business while researching "+q.location+". I noticed "+(form.opportunity||"an opportunity to improve your online presence")+". I work on "+q.service.toLowerCase()+", and I have a couple of ideas that may fit your brand. Would it be alright if I shared a few relevant examples?\n\nPortfolio: https://apoorvmaurya01-cpu.github.io/apoorv-portfolio/\n\nNo pressure — thought I’d reach out because the work could be relevant."}
-return <div className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-mark"><Briefcase/></div><div><b>Client Finder</b><small>FREELANCE GROWTH DESK</small></div></div><div className="nav-label">WORKSPACE</div><button className={"nav-item "+(view==="find"?"active":"")} onClick={()=>Sv("find")}><Search/> Find clients</button><button className={"nav-item "+(view==="saved"?"active":"")} onClick={()=>Sv("saved")}><Users/> Saved leads <span>{leads.length}</span></button><div className="sidebar-note"><b>Research first. Pitch second.</b><p>Find public business pages, verify a real opportunity, then save only the prospects worth contacting.</p></div><div className="sidebar-bottom"><div className="cloud-status"><i/> No account or paid API required</div></div></aside><main className="main"><header className="topbar"><div className="crumb">Workspace / {view==="find"?"Find clients":"Saved leads"}</div>{view==="saved"&&<button className="icon-btn" onClick={exportData}><Download/></button>}</header><section className="content">{notice&&<div className="alert success" onClick={()=>Sn("")}>{notice} ×</div>}
-{view==="find"?<><div className="page-heading"><div><p className="eyebrow">INDIA + INTERNATIONAL MARKETS</p><h1>Find businesses worth pitching.</h1><p className="muted">Build targeted searches, inspect real public pages and save qualified prospects.</p></div><span className="research-tag"><Globe/> Browser-only · Free to use</span></div>
-<form className="panel lead-form" onSubmit={e=>{e.preventDefault();search()}}><div className="panel-head"><div><h2>Build a prospect search</h2><p className="muted">Opens a targeted Google search in a new tab. Review results yourself—no invented leads.</p></div></div><div className="form-grid"><label>Service<select value={q.service} onChange={e=>Sq({...q,service:e.target.value})}>{services.map(s=><option key={s}>{s}</option>)}</select></label><label>Market<select value={q.market} onChange={e=>Sq({...q,market:e.target.value,location:e.target.value==="India"?"Lucknow, India":e.target.value==="International"?"United States / United Kingdom / Worldwide":"India and worldwide"})}><option>India</option><option>International</option><option>Both India and international</option></select></label><label>Location<input value={q.location} onChange={e=>Sq({...q,location:e.target.value})}/></label><label>Business niche<input value={q.niche} onChange={e=>Sq({...q,niche:e.target.value})}/></label><label className="wide">Opportunity to look for<textarea value={q.need} onChange={e=>Sq({...q,need:e.target.value})}/></label></div><div className="form-footer"><span className="tiny muted">Search opens in Google. Confirm every claim on the business's own page.</span><button className="primary"><Search/> Open prospect search</button></div></form>
-<div className="research-principles"><div><b>Real search results</b><small>Search engine results open directly in a new tab</small></div><div><b>Personalised outreach</b><small>Prepare a respectful pitch after verifying the business</small></div><div><b>Private local saves</b><small>Your selected leads stay in this browser</small></div></div>
-<div className="toolbar"><div><h2>Add a verified prospect</h2><p className="muted">Copy a business from your search results and record the specific improvement you noticed.</p></div></div>
-<form className="panel lead-form" onSubmit={save}><div className="form-grid"><label>Business name<input required value={form.name} onChange={e=>Sf({...form,name:e.target.value})} placeholder="Business name"/></label><label>Website or social page<input value={form.website} onChange={e=>Sf({...form,website:e.target.value})} placeholder="https://..."/></label><label className="wide">Specific opportunity<textarea required value={form.opportunity} onChange={e=>Sf({...form,opportunity:e.target.value})} placeholder="What did you actually notice? e.g. no recent reels, outdated menu design..."/></label><label className="wide">Source URL<input value={form.source_url} onChange={e=>Sf({...form,source_url:e.target.value})} placeholder="Link to the page you checked"/></label></div><div className="form-footer"><button type="button" className="secondary" onClick={()=>{const p=draft();navigator.clipboard?.writeText(p);Sn("Draft pitch copied.")}}><Copy/> Copy pitch draft</button><button className="primary"><Save/> Save verified lead</button></div></form>
-<p className="disclaimer">Important: This free GitHub Pages version does not scrape Google results or use an AI model. It creates targeted searches and stores leads in this browser only. Browser data may be lost if site data is cleared; export your leads regularly.</p>
-</>:<><div className="page-heading"><div><p className="eyebrow">YOUR FREELANCE PIPELINE</p><h1>Saved prospects.</h1><p className="muted">Leads saved on this browser.</p></div></div><div className="toolbar"><h2>{leads.length} saved leads</h2><input className="searchbox" placeholder="Filter saved leads…" value={filter} onChange={e=>Sfilter(e.target.value)}/></div>{leads.filter(x=>JSON.stringify(x).toLowerCase().includes(filter.toLowerCase())).map(p=><article className="lead-card" key={p.id}><div className="lead-main"><div className="avatar">{p.name?.[0]||"?"}</div><div className="lead-info"><h3>{p.name}</h3><div className="lead-meta">{p.location} · {p.service}</div><p>{p.opportunity}</p><div className="lead-links">{p.source_url&&<a href={p.source_url} target="_blank" rel="noreferrer">Source ↗</a>}{p.website&&<a href={p.website} target="_blank" rel="noreferrer">Website ↗</a>}</div></div></div><button className="icon-btn danger" onClick={()=>remove(p.id)}><Trash2/></button><details className="pitch"><summary>View first-message draft</summary><p>{ "Hi "+p.name+" team,\n\nI’m Apoorv, an independent freelancer based in India. I noticed "+p.opportunity+". I work on "+p.service.toLowerCase()+" and would be happy to share a couple of relevant ideas.\n\nPortfolio: https://apoorvmaurya01-cpu.github.io/apoorv-portfolio/"}</p></details></article>)}{leads.length===0&&<div className="empty panel"><h3>No saved prospects yet</h3><p className="muted">Search for businesses and add the ones you have verified.</p></div>}<p className="disclaimer">Saved leads are stored in this browser's local storage, not in a cloud account. Use Export to keep a backup.</p></>}
-<footer className="footer-note">AI Client Finder · Free browser-only edition · No paid AI API</footer></section></main></div>}
-createRoot(document.getElementById("root")).render(<App/>);
+import React, { useMemo, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { Search, Users, Save, ExternalLink, Trash2, Download, Globe, Briefcase, Mail, Copy, LoaderCircle } from "lucide-react";
+import "./style.css";
+
+const KEY = "acf_saved_leads_v2";
+const BACKEND = import.meta.env.VITE_RESEARCH_BACKEND || "https://apoorv-client-finder-engine.onrender.com";
+
+function understandPrompt(raw) {
+  const text = raw.trim();
+  const lower = text.toLowerCase();
+  const count = Number((lower.match(/\b(\d{1,2})\b/) || [])[1]) || 25;
+  let service = "Video Editing";
+  if (/graphic design|logo|branding|menu design|poster/.test(lower)) service = "Graphic Design";
+  else if (/web development|website|web design/.test(lower)) service = "Web Development";
+  else if (/social media management|social media marketing/.test(lower)) service = "Social Media Management";
+  else if (/seo/.test(lower)) service = "SEO";
+
+  let location = "United States";
+  const loc = lower.match(/\b(?:in|around|near|from)\s+([a-z][a-z\s,.-]{1,45}?)(?=\s+(?:that|who|which|needing|need|with|for|looking|requiring|and)\b|[,.;]|$)/i);
+  if (loc) location = loc[1].trim().replace(/\b(usa|us)\b/i, "United States").replace(/\buk\b/i, "United Kingdom");
+  else if (/india|indian|lucknow|mumbai|delhi|bangalore|bengaluru/.test(lower)) location = /lucknow/.test(lower) ? "Lucknow, India" : "India";
+  else if (/worldwide|global|international/.test(lower)) location = "United States";
+
+  let niche = text
+    .replace(/^\s*(please\s+)?(find|search|discover|look for|get me|find me)\s+/i, "")
+    .replace(/\b\d{1,2}\b/g, "")
+    .replace(/\b(in|around|near|from)\s+([a-z][a-z\s,.-]{1,45}?)(?=\s+(that|who|which|needing|need|with|for|looking|requiring|and)\b|[,.;]|$)/ig, " ")
+    .replace(/\b(that need|who need|needing|need|looking for|requiring|with|their|public|listed|email|emails|mail|contact|details|website|websites|instagram|pages|clients|businesses|business|companies|company|to|for|me|find|search|discover|video editing|reels|short form video|graphic design|branding|logo design|web development|website development|social media management|seo|please)\b/ig, " ")
+    .replace(/\b(usa|us|uk|india|indian|worldwide|global|international)\b/ig, " ")
+    .replace(/\s+/g, " ").replace(/^[,\s]+|[,\s]+$/g, "");
+  if (!niche || niche.length < 2) niche = "restaurants and local businesses";
+  return { niche, location, service, quantity: Math.max(5, Math.min(50, count)) };
+}
+
+function pitchFor(lead) {
+  return `Hi ${lead.name || "there"} team,
+
+I came across your business while researching ${lead.domain || lead.website || "businesses in your niche"}. I noticed ${lead.opportunity || "a possible opportunity to strengthen your online presence"}.
+
+I'm Apoorv, a freelance ${(lead.service || "creative").toLowerCase()} professional based in India. I would be happy to share a couple of relevant ideas and examples if this is something you're considering.
+
+Portfolio: https://apoorvmaurya01-cpu.github.io/apoorv-portfolio/
+
+Would it be okay if I sent over a few ideas?
+
+Regards,
+Apoorv`;
+}
+
+function App() {
+  const [prompt, setPrompt] = useState("Find 25 restaurants in the United States that need better Instagram reels and have a public contact email");
+  const [results, setResults] = useState([]);
+  const [saved, setSaved] = useState(() => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } });
+  const [view, setView] = useState("find");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const [filter, setFilter] = useState("");
+  const parsed = useMemo(() => understandPrompt(prompt), [prompt]);
+
+  function persist(next) { setSaved(next); localStorage.setItem(KEY, JSON.stringify(next)); }
+  async function research(e) {
+    e?.preventDefault();
+    if (!prompt.trim()) { setStatus("Describe the type of clients you want to find."); return; }
+    setBusy(true); setStatus("Waking up the research engine and searching public business pages…"); setResults([]);
+    try {
+      const response = await fetch(BACKEND + "/research", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || data.error || "Research failed. Please try again.");
+      setResults(data.results || []);
+      setStatus((data.results || []).length ? `Checked ${data.inspected} public websites. Found ${data.results.length} prospects. ${data.notice || ""}` : "No suitable public prospects found. Try another niche or location.");
+    } catch (err) {
+      setStatus(err.message.includes("Failed to fetch") ? "The research backend is not deployed yet. Deploy the Render service from this repository first." : err.message);
+    } finally { setBusy(false); }
+  }
+  function saveLead(lead) {
+    if (saved.some(x => x.domain === lead.domain)) { setStatus("This business is already saved."); return; }
+    persist([{ ...lead, id: crypto.randomUUID(), savedAt: new Date().toISOString() }, ...saved]);
+    setStatus("Prospect saved on this device.");
+  }
+  function remove(id) { persist(saved.filter(x => x.id !== id)); }
+  function exportData() {
+    const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 2)], { type: "application/json" }));
+    a.href = u; a.download = "client-finder-leads.json"; a.click(); URL.revokeObjectURL(u);
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); setStatus("Outreach draft copied."); }
+    catch { setStatus("Clipboard access was blocked by the browser."); }
+  }
+  const shownSaved = saved.filter(x => JSON.stringify(x).toLowerCase().includes(filter.toLowerCase()));
+
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark"><Briefcase /></div><div><b>Client Finder</b><small>FREELANCE GROWTH DESK</small></div></div>
+      <div className="nav-label">WORKSPACE</div>
+      <button className={"nav-item " + (view === "find" ? "active" : "")} onClick={() => setView("find")}><Search /> Find clients</button>
+      <button className={"nav-item " + (view === "saved" ? "active" : "")} onClick={() => setView("saved")}><Users /> Saved leads <span>{saved.length}</span></button>
+      <div className="sidebar-note"><b>Research first. Pitch second.</b><p>Public business research, contact discovery and opportunity scoring—without paid AI services.</p></div>
+      <div className="sidebar-bottom"><div className="cloud-status"><i /> Own research engine · No paid AI</div></div>
+    </aside>
+    <main className="main">
+      <header className="topbar"><div className="crumb">Workspace / {view === "find" ? "Find clients" : "Saved leads"}</div>{view === "saved" && <button className="icon-btn" onClick={exportData}><Download /></button>}</header>
+      <section className="content">
+        {status && <div className="alert success" onClick={() => setStatus("")}>{status} ×</div>}
+        {view === "find" ? <>
+          <div className="page-heading"><div><p className="eyebrow">AUTOMATED PROSPECT RESEARCH</p><h1>Tell me who to find.</h1><p className="muted">Write one instruction. The research engine searches public web pages, checks business sites and looks for public contact emails.</p></div><span className="research-tag"><Globe /> No third-party search API</span></div>
+          <form className="panel lead-form" onSubmit={research}>
+            <div className="panel-head"><div><h2>Your client-finding instruction</h2><p className="muted">Example: Find 30 dentists in London who need better social media videos and list their public emails.</p></div></div>
+            <div className="form-grid"><label className="wide">What clients should I find?<textarea className="research-prompt" rows="4" value={prompt} onChange={e => setPrompt(e.target.value)} placeholder="Find 30 restaurants in the USA that need video editing and have public contact emails…" /></label></div>
+            <div className="form-footer"><span className="tiny muted">Interpreted as: {parsed.quantity} · {parsed.niche} · {parsed.location} · {parsed.service}</span><button className="primary" disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <Search />} {busy ? "Researching…" : "Find clients automatically"}</button></div>
+          </form>
+          <div className="research-principles"><div><b>Public web discovery</b><small>Searches public business listings and official websites</small></div><div><b>Contact extraction</b><small>Checks home and contact pages for published email addresses</small></div><div><b>Opportunity ranking</b><small>Scores transparent signals; does not invent missing evidence</small></div></div>
+          {results.length > 0 && <><div className="toolbar"><div><h2>{results.length} prospects discovered</h2><p className="muted">Businesses are ranked by public contact availability and relevant signals.</p></div><button className="secondary" onClick={() => copy(results.map(pitchFor).join("\n\n----------------\n\n"))}><Copy /> Copy all pitches</button></div>
+            <div className="prospect-grid">{results.map((lead, i) => <article className="prospect-card" key={lead.domain + i}>
+              <div className="prospect-top"><span className="source-type">{lead.domain}</span><span className="score-chip">Fit score {lead.score}/100</span></div>
+              <h3>{lead.name}</h3><p className="prospect-url">{lead.website}</p>
+              <div className="opportunity">{lead.opportunity}</div>
+              <div className="evidence"><b>What the site showed</b>{(lead.evidence || []).map((x, j) => <p key={j}>• {x}</p>)}{lead.snippet && <p>Search excerpt: {lead.snippet}</p>}</div>
+              <div className="lead-meta">{lead.email ? <><Mail size={13} /> {lead.email}</> : "No public email found on checked pages"}</div>
+              <div className="lead-links">{Object.entries(lead.socials || {}).map(([k, v]) => <a key={k} href={v} target="_blank" rel="noreferrer">{k} ↗</a>)}</div>
+              <div className="prospect-actions"><a href={lead.website} target="_blank" rel="noreferrer"><ExternalLink /> Open website</a><button className="primary" onClick={() => saveLead(lead)}><Save /> Save prospect</button></div>
+              <details className="pitch"><summary>Personalised first email</summary><p>{pitchFor(lead)}</p><button className="secondary" onClick={() => copy(pitchFor(lead))}><Copy /> Copy email</button></details>
+            </article>)}</div>
+          </>}
+          <p className="disclaimer">This uses an original rule-based research backend, not an AI model or a paid search API. Public search pages may rate-limit automated requests. Email addresses are only included when found on public pages; verify each prospect before outreach. The app does not send emails automatically.</p>
+        </> : <>
+          <div className="page-heading"><div><p className="eyebrow">YOUR FREELANCE PIPELINE</p><h1>Saved prospects.</h1><p className="muted">Your selected prospects saved in this browser.</p></div></div>
+          <div className="toolbar"><h2>{saved.length} saved leads</h2><input className="searchbox" placeholder="Filter saved leads…" value={filter} onChange={e => setFilter(e.target.value)} /></div>
+          {shownSaved.map((p, i) => <article className="lead-card" key={p.id || p.domain + i}><div className="lead-main"><div className="avatar">{p.name?.[0] || "?"}</div><div className="lead-info"><h3>{p.name}</h3><div className="lead-meta">{p.domain} · {p.service} · score {p.score}</div><p>{p.opportunity}</p><p>{p.email || "No public email found"}</p><div className="lead-links"><a href={p.website} target="_blank" rel="noreferrer">Website ↗</a></div></div></div><button className="icon-btn danger" onClick={() => remove(p.id)}><Trash2 /></button><details className="pitch"><summary>View personalised first email</summary><p>{pitchFor(p)}</p><button className="secondary" onClick={() => copy(pitchFor(p))}><Copy /> Copy email</button></details></article>)}
+          {saved.length === 0 && <div className="empty panel"><h3>No saved prospects yet</h3><p className="muted">Run a search and save the businesses worth contacting.</p></div>}
+          <p className="disclaimer">Saved prospects remain in this browser. Use Export to keep a backup.</p>
+        </>}
+        <footer className="footer-note">AI Client Finder · Self-built research engine · No paid AI or search API</footer>
+      </section>
+    </main>
+  </div>;
+}
+createRoot(document.getElementById("root")).render(<App />);
