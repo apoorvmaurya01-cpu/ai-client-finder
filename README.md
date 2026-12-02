@@ -11,6 +11,9 @@ A cloud-first prospect research workspace for an independent freelancer based in
 
 **Important:** Search results are genuine public search listings, but the snippets may be incomplete or stale. The score is a heuristic, not AI-verified intent. Manually open each source and confirm the business and opportunity before contacting it. No emails are guessed and no outreach is sent automatically.
 
+## Deployment
+The frontend is published through GitHub Pages using the repository Actions workflow. The API and database are separate cloud services; the Worker deployment requires Cloudflare and Neon configuration.
+
 ## One-time cloud setup
 The source code is in GitHub. The live site still needs your own Cloudflare and Neon accounts/secrets; I cannot create accounts or handle your private passwords/database credentials for you.
 
