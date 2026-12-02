@@ -52,30 +52,66 @@ def unwrap(url):
 
 
 def search_web(query, limit=12):
-    html = get("https://html.duckduckgo.com/html/?q=" + requests.utils.quote(query))
-    if not html:
-        return []
-    soup = BeautifulSoup(html, "html.parser")
-    rows = []
-    for item in soup.select(".result"):
-        a = item.select_one(".result__a")
-        if not a or not a.get("href"):
+    """
+    Search ordinary public HTML result pages (not a paid/search API).
+    Try more than one public search page because any one provider can
+    rate-limit or change its markup.
+    """
+    q = requests.utils.quote(query)
+    sources = [
+        ("https://html.duckduckgo.com/html/?q=" + q, "ddg"),
+        ("https://lite.duckduckgo.com/lite/?q=" + q, "ddg"),
+        ("https://www.bing.com/search?q=" + q, "bing"),
+    ]
+    blocked = ("duckduckgo.com", "bing.com", "microsoft.com", "google.com",
+               "wikipedia.org", "yelp.com", "yellowpages.com")
+    for search_url, engine in sources:
+        html = get(search_url, timeout=15)
+        if not html:
             continue
-        url = unwrap(a["href"])
-        host = urlparse(url).netloc.lower()
-        if not url.startswith(("http://", "https://")) or not host:
-            continue
-        if any(x in host for x in ("duckduckgo.com", "wikipedia.org", "yelp.com", "yellowpages.com")):
-            continue
-        snippet = item.select_one(".result__snippet")
-        rows.append({
-            "name": a.get_text(" ", strip=True),
-            "url": url,
-            "snippet": snippet.get_text(" ", strip=True) if snippet else "",
-        })
-        if len(rows) >= limit:
-            break
-    return rows
+        soup = BeautifulSoup(html, "html.parser")
+        rows, seen_urls = [], set()
+
+        if engine == "bing":
+            anchors = soup.select("li.b_algo h2 a")
+            for a in anchors:
+                parent = a.find_parent("li", class_="b_algo")
+                snippet_node = parent.select_one(".b_caption p") if parent else None
+                raw_url = a.get("href", "")
+                url = unwrap(raw_url)
+                host = urlparse(url).netloc.lower()
+                if not url.startswith(("http://", "https://")) or not host:
+                    continue
+                if any(x in host for x in blocked) or url in seen_urls:
+                    continue
+                seen_urls.add(url)
+                rows.append({"name": a.get_text(" ", strip=True), "url": url,
+                             "snippet": snippet_node.get_text(" ", strip=True) if snippet_node else ""})
+                if len(rows) >= limit:
+                    return rows
+        else:
+            items = soup.select(".result")
+            if not items:
+                items = soup.select("tr")
+            for item in items:
+                a = item.select_one(".result__a, a.result-link")
+                if not a:
+                    continue
+                url = unwrap(a.get("href", ""))
+                host = urlparse(url).netloc.lower()
+                if not url.startswith(("http://", "https://")) or not host:
+                    continue
+                if any(x in host for x in blocked) or url in seen_urls:
+                    continue
+                seen_urls.add(url)
+                snippet = item.select_one(".result__snippet, .result-snippet")
+                rows.append({"name": a.get_text(" ", strip=True), "url": url,
+                             "snippet": snippet.get_text(" ", strip=True) if snippet else ""})
+                if len(rows) >= limit:
+                    return rows
+        if rows:
+            return rows
+    return []
 
 
 def inspect_site(candidate, service):
