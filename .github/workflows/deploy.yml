@@ -41,7 +41,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy
   deploy-frontend:
-    needs: deploy-worker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
