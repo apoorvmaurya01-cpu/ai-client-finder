@@ -68,7 +68,7 @@ Apoorv`;
 
 function mailtoFor(lead) {
   const subject = `A quick ${(lead.service || "creative").toLowerCase()} idea for ${lead.name || "your team"}`;
-  return `mailto:${encodeURIComponent(lead.email || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(pitchFor(lead))}`;
+  return `mailto:${lead.email || ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(pitchFor(lead))}`;
 }
 
 function App() {
