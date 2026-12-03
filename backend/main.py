@@ -114,13 +114,42 @@ def unwrap(url):
     return url
 
 
-def search_web(query, limit=12):
+def search_market_for_location(location):
+    value = (location or "").strip().lower()
+    if any(term in value for term in ("india", "mumbai", "delhi", "bengaluru", "bangalore", "lucknow", "hyderabad", "pune", "chennai")):
+        return "IN"
+    if any(term in value for term in ("united kingdom", "london", "manchester", "england", "scotland", "wales")) or value == "uk":
+        return "GB"
+    if any(term in value for term in ("canada", "toronto", "vancouver", "montreal")):
+        return "CA"
+    if any(term in value for term in ("australia", "sydney", "melbourne", "brisbane", "perth")):
+        return "AU"
+    if "singapore" in value:
+        return "SG"
+    if any(term in value for term in ("united arab emirates", "uae", "dubai", "abu dhabi")):
+        return "AE"
+    if any(term in value for term in ("new zealand", "auckland", "wellington")):
+        return "NZ"
+    if any(term in value for term in ("germany", "berlin", "munich", "hamburg")):
+        return "DE"
+    if any(term in value for term in ("france", "paris", "lyon", "marseille")):
+        return "FR"
+    if any(term in value for term in ("japan", "tokyo", "osaka", "kyoto")):
+        return "JP"
+    if any(term in value for term in ("united states", "usa", "new york", "nyc", "seattle", "los angeles", "chicago", "austin", "miami")) or value in ("us", "usa"):
+        return "US"
+    return "US"
+
+
+def search_web(query, limit=12, market="US"):
     """
     Bounded public-HTML search. Providers that are currently rate-limiting or
     timing out are not retried in a long fallback chain. No API keys or paid
     search services are used.
     """
     q = requests.utils.quote(query)
+    market = (market or "US").upper()
+    market_suffix = "&cc=" + market + "&setlang=en-" + market
     blocked = (
         "duckduckgo.com", "bing.com", "microsoft.com", "google.com",
         "yahoo.com", "mojeek.com", "qwant.com", "qwantjunior.com", "ecosia.org",
@@ -145,12 +174,12 @@ def search_web(query, limit=12):
 
     sources = [
         # Free public search pages only; unavailable providers fail quickly.
-        ("bing_rss", "https://www.bing.com/search?format=rss&q=" + q),
-        ("bing", "https://www.bing.com/search?q=" + q),
+        ("bing_rss", "https://www.bing.com/search?format=rss&q=" + q + market_suffix),
+        ("bing", "https://www.bing.com/search?q=" + q + market_suffix),
         ("brave", "https://search.brave.com/search?q=" + q),
-        ("qwant", "https://www.qwant.com/?q=" + q + "&t=web"),
-        ("startpage", "https://www.startpage.com/sp/search?query=" + q),
-        ("swisscows", "https://swisscows.com/en/web?query=" + q),
+        ("qwant", "https://www.qwant.com/?q=" + q + "&t=web&locale=en_" + market),
+        ("startpage", "https://www.startpage.com/sp/search?query=" + q + "&language=english"),
+        ("swisscows", "https://swisscows.com/en/web?query=" + q + "&region=" + market.toLowerCase()),
         ("marginalia", "https://search.marginalia.nu/search?query=" + q),
     ]
 
@@ -783,7 +812,7 @@ def research(body: ResearchRequest):
     raw_candidates, seen_sources = [], set()
     # Two targeted searches keep the free-host request inside the proxy timeout.
     for query in queries[:2]:
-        for item in search_web(query, limit=body.quantity):
+        for item in search_web(query, limit=body.quantity, market=search_market_for_location(body.location)):
             source_host = parsed_url_host(item.get("url", ""))
             if source_host and source_host not in seen_sources:
                 seen_sources.add(source_host)
