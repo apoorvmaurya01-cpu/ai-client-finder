@@ -27,6 +27,40 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 EMAIL_RE = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
+VALID_EMAIL_TLDS = {
+    "com", "net", "org", "edu", "gov", "mil", "int", "io", "co", "biz",
+    "info", "us", "uk", "ca", "au", "in", "de", "fr", "jp", "me", "tv",
+    "nz", "za", "sg", "ph", "my", "br", "mx", "es", "it", "nl", "se",
+    "no", "dk", "fi", "ch", "at", "be", "pl", "ru", "ua", "kr", "cn",
+    "hk", "tw", "ae", "sa", "il", "ie", "pt", "gr", "tr", "th", "id",
+    "vn", "ar", "cl", "pe", "pro", "xyz", "ai", "app", "shop", "store",
+    "online", "site", "studio", "design", "agency", "restaurant", "cafe",
+    "food", "bar", "travel", "photography", "media", "marketing", "digital",
+    "tech", "law", "health", "solutions", "group", "services", "company",
+    "global", "world",
+}
+NON_CLIENT_MAILBOXES = {
+    "jobs", "careers", "hr", "recruiting", "recruitment", "support",
+    "privacy", "legal", "abuse", "security", "postmaster", "webmaster",
+    "noreply", "no-reply", "donotreply",
+}
+
+
+def is_valid_business_email(email):
+    value = email.strip().lower()
+    if not EMAIL_RE.fullmatch(value):
+        return False
+    local, domain = value.rsplit("@", 1)
+    tld = domain.rsplit(".", 1)[-1]
+    if tld not in VALID_EMAIL_TLDS or local in NON_CLIENT_MAILBOXES:
+        return False
+    if any(term in value for term in (
+        "example.com", "example@", "mysite.com", "test@", "sample@",
+        "yourname@", "yourdomain", "wix.com", "wixpress.com", "sentry",
+        "domain.com", "email.com",
+    )):
+        return False
+    return True
 SOCIAL_HOSTS = ("instagram.com", "facebook.com", "linkedin.com", "youtube.com", "tiktok.com")
 
 
@@ -407,12 +441,7 @@ def inspect_site(candidate, service, niche, diagnostics=None):
                     emails.add(match.split("?")[0])
     emails = sorted({
         e.strip(" .,:;<>") for e in emails
-        if re.fullmatch(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", e, re.I)
-        and not any(x in e.lower() for x in (
-            "example.com", "example@", "mysite.com", "test@", "sample@",
-            "yourname@", "yourdomain", "wix.com", "wixpress.com", "sentry",
-            "domain.com", "noreply", "no-reply", "email.com",
-        ))
+        if is_valid_business_email(e)
     })
 
     score = 25
