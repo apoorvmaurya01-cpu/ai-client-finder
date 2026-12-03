@@ -223,6 +223,20 @@ def health():
     return {"ok": True, "engine": "public-web-research", "version": "1.0.0"}
 
 
+@app.get("/diagnostics/search")
+def diagnostics_search(q: str = "restaurants United States Instagram reels", limit: int = 5):
+    """Temporary public diagnostic to verify outbound HTML search from Render."""
+    limit = max(1, min(limit, 10))
+    results = search_web(q[:240], limit=limit)
+    return {
+        "ok": bool(results),
+        "query": q[:240],
+        "count": len(results),
+        "results": results,
+        "note": "Public HTML page checks only; no paid search API is used."
+    }
+
+
 @app.post("/research")
 def research(body: ResearchRequest):
     service_terms = {
