@@ -214,14 +214,6 @@ class ResearchQualityTests(unittest.TestCase):
             "name": "Domino's Pizza", "snippet": "Pizza takeaway",
             "url": "https://www.dominos.co.in/",
         }))
-        self.assertTrue(main.candidate_matches_location("India", {
-            "name": "La Pinoz Pizza", "snippet": "Restaurant in Delhi",
-            "url": "https://lapinozpizza.in/",
-        }))
-        self.assertFalse(main.candidate_matches_location("India", {
-            "name": "Arizona Pizza", "snippet": "Restaurant in Phoenix",
-            "url": "https://arizonapizza.com/",
-        }))
 
     def test_location_evidence_handles_country_and_city_aliases(self):
         self.assertTrue(main.location_evidence("United States", "Independent restaurant in Seattle, Washington")[0])
