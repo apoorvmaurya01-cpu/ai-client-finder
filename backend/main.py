@@ -504,7 +504,7 @@ CITY_LOCATION_ALIASES = {
 }
 
 
-def location_evidence(location, text):
+def location_evidence(location, text, url=""):
     raw = (location or "").strip().lower()
     if not raw or raw in ("anywhere", "worldwide", "global", "any location"):
         return True, ["No location restriction"]
@@ -518,6 +518,18 @@ def location_evidence(location, text):
         term for term in terms
         if term and re.search(r"\b" + re.escape(term) + r"\b", text, re.I)
     ]
+    host = urlparse(url).netloc.lower()
+    country_tlds = {
+        "india": (".in", ".co.in"),
+        "united states": (".us",),
+        "usa": (".us",),
+        "united kingdom": (".uk", ".co.uk"),
+        "uk": (".uk", ".co.uk"),
+        "canada": (".ca",),
+        "australia": (".au", ".com.au"),
+    }
+    if not hits and normalized in country_tlds and host.endswith(country_tlds[normalized]):
+        hits.append(normalized + " country-code domain")
     return bool(hits), hits
 
 
@@ -546,7 +558,7 @@ def inspect_site(candidate, service, niche, diagnostics=None, location=""):
     matches_niche, niche_hits = niche_evidence(niche, lower)
     if not matches_niche:
         return reject("requested_niche_not_confirmed")
-    matches_location, location_hits = location_evidence(location, lower)
+    matches_location, location_hits = location_evidence(location, lower, url)
     if not matches_location:
         return reject("requested_location_not_confirmed")
 
@@ -571,10 +583,17 @@ def inspect_site(candidate, service, niche, diagnostics=None, location=""):
                 emails.update(EMAIL_RE.findall(page))
                 for match in re.findall(r'href=["\']mailto:([^"\']+)', page, re.I):
                     emails.add(match.split("?")[0])
-    emails = sorted({
-        e.strip(" .,:;<>") for e in emails
-        if is_valid_business_email(e)
-    })
+    emails = sorted(
+        {
+            e.strip(" .,:;<>") for e in emails
+            if is_valid_business_email(e)
+        },
+        key=lambda value: (
+            0 if value.rsplit("@", 1)[1] == candidate_host else 1,
+            0 if value.split("@", 1)[0] in ("contact", "info", "hello", "sales", "enquiries", "enquiry", "office") else 1,
+            value,
+        ),
+    )
 
     score = 25
     evidence = [f"Website content matches the requested niche ({', '.join(niche_hits)})." if niche_hits else "Website content matches the requested niche."]
