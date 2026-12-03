@@ -6,9 +6,6 @@ on:
       - "frontend/**"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
-concurrency:
-  group: github-pages-deploy
-  cancel-in-progress: true
 permissions:
   contents: read
   pages: write
