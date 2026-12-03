@@ -360,10 +360,6 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
     sources = [
         ("google", "https://www.google.com/search?q=" + encoded + "&num=10"),
         ("bing", "https://www.bing.com/search?q=" + encoded),
-        ("yahoo", "https://search.yahoo.com/search?p=" + encoded),
-        ("mojeek", "https://www.mojeek.com/search?q=" + encoded),
-        ("duckduckgo", "https://html.duckduckgo.com/html/?q=" + encoded),
-        ("duckduckgo_lite", "https://lite.duckduckgo.com/lite/?q=" + encoded),
     ]
     checks = []
     for name, url in sources:
@@ -379,7 +375,7 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
                     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                     "Accept-Language": "en-US,en;q=0.9",
                 },
-                timeout=12,
+                timeout=8,
             )
             item["http_status"] = response.status_code
             item["content_type"] = response.headers.get("content-type", "")
@@ -417,14 +413,21 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
         except requests.RequestException as exc:
             item["error"] = f"{type(exc).__name__}: {str(exc)[:220]}"
         checks.append(item)
-    found = search_web(q, limit=max(1, min(limit, 10)))
+    found, seen = [], set()
+    for check in checks:
+        for sample in check.get("candidate_samples", []):
+            host = urlparse(sample["url"]).netloc.lower().removeprefix("www.")
+            if host and host not in seen:
+                seen.add(host)
+                found.append(sample)
+    found = found[:max(1, min(limit * 2, 20))]
     return {
         "ok": bool(found),
         "query": q,
         "count": len(found),
         "results": found,
         "provider_checks": checks,
-        "note": "Diagnostics use public HTML pages only; no paid search API."
+        "note": "Diagnostics show raw public HTML search links; no paid search API."
     }
 
 @app.post("/research")
