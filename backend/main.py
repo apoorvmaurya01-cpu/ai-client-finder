@@ -392,11 +392,28 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
                 "captcha", "unusual traffic", "verify you are human",
                 "robot check", "automated requests", "access denied"
             ))
+            anchors = soup.select("a[href]")
             item["candidate_links"] = len([
-                a for a in soup.select("a[href]")
+                a for a in anchors
                 if (a.get("href", "").startswith("http")
                     and urlparse(a.get("href", "")).netloc)
             ])
+            samples, sample_hosts = [], set()
+            search_hosts = ("google.com", "bing.com", "yahoo.com", "mojeek.com", "duckduckgo.com")
+            for anchor in anchors:
+                target = unwrap(anchor.get("href", ""))
+                parsed = urlparse(target)
+                host = parsed.netloc.lower().removeprefix("www.")
+                label = anchor.get_text(" ", strip=True)
+                if parsed.scheme not in ("http", "https") or not host or len(label) < 3:
+                    continue
+                if any(x in host for x in search_hosts) or host in sample_hosts:
+                    continue
+                sample_hosts.add(host)
+                samples.append({"name": label[:160], "url": target})
+                if len(samples) >= 10:
+                    break
+            item["candidate_samples"] = samples
         except requests.RequestException as exc:
             item["error"] = f"{type(exc).__name__}: {str(exc)[:220]}"
         checks.append(item)
