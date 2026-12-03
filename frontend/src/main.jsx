@@ -66,6 +66,11 @@ Regards,
 Apoorv`;
 }
 
+function mailtoFor(lead) {
+  const subject = `A quick ${(lead.service || "creative").toLowerCase()} idea for ${lead.name || "your team"}`;
+  return `mailto:${encodeURIComponent(lead.email || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(pitchFor(lead))}`;
+}
+
 function App() {
   const [prompt, setPrompt] = useState("Find 25 restaurants in the United States that need better Instagram reels and have a public contact email");
   const [results, setResults] = useState([]);
@@ -143,7 +148,7 @@ function App() {
               <div className="hire-reasons"><b>Why they may hire you</b><ul>{whyHire(lead).map((x,j)=><li key={j}>{x}</li>)}</ul><p>{serviceValue(lead.service)}</p></div>
               <div className="lead-meta">{lead.email ? <><Mail size={13} /> {lead.email}</> : "No public email found on checked pages"}</div>
               <div className="lead-links">{Object.entries(lead.socials || {}).map(([k, v]) => <a key={k} href={v} target="_blank" rel="noreferrer">{k} ↗</a>)}</div>
-              <div className="prospect-actions"><a href={lead.website} target="_blank" rel="noreferrer"><ExternalLink /> Open website</a><button className="primary" onClick={() => saveLead(lead)}><Save /> Save prospect</button></div>
+              <div className="prospect-actions"><a href={lead.website} target="_blank" rel="noreferrer"><ExternalLink /> Open website</a>{lead.email && <a href={mailtoFor(lead)}><Mail /> Draft email</a>}<button className="primary" onClick={() => saveLead(lead)}><Save /> Save prospect</button></div>
               <details className="pitch"><summary>Personalised first email</summary><p>{pitchFor(lead)}</p><button className="secondary" onClick={() => copy(pitchFor(lead))}><Copy /> Copy email</button></details>
               <details className="task-list"><summary>What to do next · 5-step action plan</summary><ol>{nextSteps(lead).map((task,j)=><li key={j}>{task}</li>)}</ol></details>
             </article>)}</div>
