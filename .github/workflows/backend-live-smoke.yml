@@ -39,6 +39,8 @@ jobs:
           print("Diagnostic result count:", data.get("count"))
           for item in data.get("provider_checks", []):
               print("PROVIDER:", item.get("source"), "HTTP", item.get("http_status"), "links", item.get("candidate_links"), "error", item.get("error"))
+              for sample in item.get("candidate_samples", []):
+                  print("RAW CANDIDATE:", sample.get("name"), sample.get("url"))
           for item in data.get("results", []):
               print("CANDIDATE:", item.get("name"), item.get("url"))
           PY
