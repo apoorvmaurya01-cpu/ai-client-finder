@@ -19,6 +19,7 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertTrue(any("Los Angeles" in query for query in queries))
         self.assertTrue(any("Chicago" in query for query in queries))
         self.assertTrue(all("-directory" in query for query in queries))
+        self.assertTrue(all('"United States"' in query for query in queries))
 
     def test_extended_freelance_services_add_relevant_search_terms(self):
         cases = {
@@ -39,6 +40,18 @@ class ResearchQualityTests(unittest.TestCase):
                     service=service, quantity=5
                 )
                 self.assertTrue(any(expected in query for query in main.build_search_queries(body)))
+
+    def test_india_queries_include_country_and_expand_healthcare_directories(self):
+        body = main.ResearchRequest(
+            niche="dentists", location="India",
+            service="Graphic Design", quantity=5
+        )
+        queries = main.build_search_queries(body)
+        self.assertTrue(all('"India"' in query for query in queries))
+        for domain in ("webmd.com", "zocdoc.com", "healthgrades.com", "opencare.com"):
+            self.assertTrue(main.is_directory_candidate({
+                "name": "Dentists", "url": "https://www." + domain + "/dentists", "snippet": ""
+            }))
 
     def test_restaurant_synonyms_match(self):
         matched, hits = main.niche_evidence("restaurants", "A family-owned cafe and bistro serving dinner")
