@@ -66,6 +66,21 @@ jobs:
           for item in data.get("results", []):
               print("CANDIDATE:", item.get("name"), item.get("url"))
           PY
+      - name: Inspect Indian search providers
+        shell: bash
+        run: |
+          set -e
+          URL="https://apoorv-client-finder-engine.onrender.com"
+          curl -fsS --max-time 150 "$URL/diagnostics/search?q=dentists%20Delhi%20India%20official%20website%20contact&limit=5&market=IN" -o /tmp/india-diagnostics.json
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/india-diagnostics.json", encoding="utf-8"))
+          print("India raw result count:", data.get("count"))
+          for provider in data.get("provider_checks", []):
+              print("INDIA PROVIDER:", provider.get("source"), "HTTP", provider.get("http_status"), "links", provider.get("candidate_links"), "error", provider.get("error"))
+          for result in data.get("results", []):
+              print("INDIA RAW CANDIDATE:", result.get("name"), result.get("url"))
+          PY
       - name: Test a second niche in the Indian market
         shell: bash
         run: |
