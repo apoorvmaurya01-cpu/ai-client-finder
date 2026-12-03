@@ -12,3 +12,5 @@
 @media(max-width:800px){.profile-panel{grid-template-columns:auto 1fr}.profile-promise{grid-column:1/-1;border-left:0;border-top:1px solid #353c50;padding:12px 0 0}}
 
 .alert.info{background:#1d3048;color:#a9d3ff}.alert.warning{background:#3b3220;color:#f0d38a}
+
+.prospect-actions{flex-wrap:wrap}.prospect-actions a{padding:7px 0}
