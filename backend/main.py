@@ -811,9 +811,9 @@ def build_search_queries(body):
         niche_key = body.niche.lower()
         if country == "India" and ("dentist" in niche_key or "dental" in niche_key):
             return [
-                f'(site:practo.com OR site:lybrate.com OR site:clinicspots.com) dentist "{locations[0]}" India',
-                f'(site:justdial.com OR site:sulekha.com) dentist "{locations[1]}" India',
-                f'"dental clinic" "{locations[2]}" India official website contact',
+                f'(site:practo.com OR site:lybrate.com OR site:clinicspots.com) dentist "{locations[0]}" "India"',
+                f'(site:justdial.com OR site:sulekha.com) dentist "{locations[1]}" "India"',
+                f'"dental clinic" "{locations[2]}" "India" official website contact',
             ]
         queries = [
             f'"{body.niche}" "{city}" "{country}" official website contact'
