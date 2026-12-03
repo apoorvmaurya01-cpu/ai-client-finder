@@ -116,8 +116,44 @@ def search_web(query, limit=12):
                 timeout=(3.5, 5),
             )
             ctype = response.headers.get("content-type", "").lower()
-            if response.status_code != 200 or "html" not in ctype:
+            if response.status_code != 200:
                 print(f"SEARCH {engine}: HTTP {response.status_code}, type={ctype}")
+                return found
+
+            # Bing may return RSS/XML for the same search endpoint. Parse it
+            # as a first-class result format rather than discarding valid leads.
+            if "xml" in ctype or "rss" in ctype or response.text.lstrip().startswith(("<?xml", "<rss", "<feed")):
+                try:
+                    root = ET.fromstring(response.content)
+                    for result in root.findall(".//item"):
+                        title = (result.findtext("title") or "").strip()
+                        raw_url = (result.findtext("link") or "").strip()
+                        description = BeautifulSoup(
+                            result.findtext("description") or "", "html.parser"
+                        ).get_text(" ", strip=True)
+                        target = unwrap(raw_url)
+                        parsed = urlparse(target)
+                        host = parsed.netloc.lower().removeprefix("www.")
+                        if parsed.scheme not in ("http", "https") or not host or len(title) < 3:
+                            continue
+                        if host == parsed_url_host(search_url) or any(x in host for x in blocked):
+                            continue
+                        if not any(x["url"] == target for x in found):
+                            found.append({
+                                "name": title[:220],
+                                "url": target,
+                                "snippet": description[:500],
+                            })
+                        if len(found) >= limit:
+                            break
+                    print(f"SEARCH {engine}: RSS/XML, usable candidates={len(found)}")
+                    return found
+                except ET.ParseError as exc:
+                    print(f"SEARCH {engine}: invalid RSS/XML: {str(exc)[:180]}")
+                    return found
+
+            if "html" not in ctype:
+                print(f"SEARCH {engine}: unsupported content type={ctype}")
                 return found
             soup = BeautifulSoup(response.text, "html.parser")
             # Search-engine markup changes frequently; inspect all anchors and
