@@ -17,7 +17,7 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertEqual(len(queries), 3)
         self.assertIn("site:practo.com", queries[0])
         self.assertIn("site:justdial.com", queries[1])
-        self.assertIn("dental clinic", queries[2])
+        self.assertIn("site:sulekha.com", queries[2])
 
     def test_broad_country_search_expands_to_real_business_cities(self):
         body = main.ResearchRequest(
