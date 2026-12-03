@@ -806,7 +806,7 @@ def build_search_queries(body):
     if location_config:
         country, locations = location_config
         queries = [
-            f'"{body.niche}" "{city}" "{country}" official website contact -directory -listings -yelp -tripadvisor'
+            f'"{body.niche}" "{city}" "{country}" official website contact'
             for city in locations
         ]
         # Add the requested service to each city query without overloading the
@@ -818,9 +818,9 @@ def build_search_queries(body):
 
     base = f'"{body.niche}" "{body.location}"'
     return [
-        f'{base} official website "contact us" -directory -listings -yelp -tripadvisor',
-        f'{base} {service_terms.get(body.service, "official business website")} official site -directory -listings',
-        f'independent {base} business website contact about -directory -listings',
+        f'{base} official website "contact us"',
+        f'{base} {service_terms.get(body.service, "official business website")} official site',
+        f'independent {base} business website contact about',
     ]
 
 
