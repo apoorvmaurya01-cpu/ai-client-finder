@@ -92,7 +92,10 @@ def search_web(query, limit=12):
     ]
     blocked = ("duckduckgo.com", "bing.com", "microsoft.com", "google.com",
                "yahoo.com", "mojeek.com", "wikipedia.org", "yelp.com",
-               "yellowpages.com")
+               "yellowpages.com", "tripadvisor.com", "opentable.com",
+               "restaurantji.com", "hungryhuy.com", "ubereats.com",
+               "doordash.com", "grubhub.com", "mapquest.com",
+               "foursquare.com", "facebook.com", "instagram.com")
     for search_url, engine in sources:
         try:
             response = requests.get(
@@ -309,16 +312,18 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
 @app.post("/research")
 def research(body: ResearchRequest):
     service_terms = {
-        "Video Editing": '"Instagram" OR "reels" OR "video"',
-        "Graphic Design": '"menu" OR "branding" OR "promotions"',
-        "Web Development": '"website" OR "official site"',
-        "Social Media Management": '"Instagram" OR "Facebook" OR "social media"',
+        "Video Editing": "restaurant official website video marketing Instagram",
+        "Graphic Design": "restaurant official website menu design branding",
+        "Web Development": "restaurant official website",
+        "Social Media Management": "restaurant business Instagram social media",
+        "SEO": "restaurant official website local search",
     }
-    qualifier = service_terms.get(body.service, '"official website"')
+    base = f"{body.niche} {body.location}"
     queries = [
-        f'"{body.niche}" "{body.location}" {qualifier}',
-        f'{body.niche} {body.location} official website contact',
-        f'{body.niche} {body.location} business Instagram website',
+        f"{base} official website contact",
+        f"{base} business website about us",
+        f"{base} {service_terms.get(body.service, 'official business website')}",
+        f"{base} independent local business website",
     ]
     candidates, seen = [], set()
     for query in queries:
