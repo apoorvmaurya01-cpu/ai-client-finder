@@ -304,6 +304,8 @@ DISCOVERY_DIRECTORY_HOSTS = (
     "manta.com", "bbb.org", "merchantcircle.com", "superpages.com",
     "chamberofcommerce.com", "nytimes.com", "seattletimes.com",
     "latimes.com", "sfchronicle.com", "washingtonpost.com",
+    "webmd.com", "zocdoc.com", "healthgrades.com", "opencare.com",
+    "vitals.com", "doctor.com", "carecredit.com",
     "infatuation.com", "grubstreet.com", "timeout.com", "thrillist.com",
 )
 SOCIAL_OR_SEARCH_HOSTS = (
@@ -775,20 +777,21 @@ def build_search_queries(body):
         "Data Entry": '"products" OR "catalog" OR "inventory"',
     }
     broad_locations = {
-        "united states": ["New York City", "Los Angeles", "Chicago"],
-        "usa": ["New York City", "Los Angeles", "Chicago"],
-        "us": ["New York City", "Los Angeles", "Chicago"],
-        "india": ["Delhi", "Mumbai", "Bengaluru"],
-        "united kingdom": ["London", "Manchester", "Birmingham"],
-        "uk": ["London", "Manchester", "Birmingham"],
-        "canada": ["Toronto", "Vancouver", "Montreal"],
-        "australia": ["Sydney", "Melbourne", "Brisbane"],
+        "united states": ("United States", ["New York City", "Los Angeles", "Chicago"]),
+        "usa": ("United States", ["New York City", "Los Angeles", "Chicago"]),
+        "us": ("United States", ["New York City", "Los Angeles", "Chicago"]),
+        "india": ("India", ["Delhi", "Mumbai", "Bengaluru"]),
+        "united kingdom": ("United Kingdom", ["London", "Manchester", "Birmingham"]),
+        "uk": ("United Kingdom", ["London", "Manchester", "Birmingham"]),
+        "canada": ("Canada", ["Toronto", "Vancouver", "Montreal"]),
+        "australia": ("Australia", ["Sydney", "Melbourne", "Brisbane"]),
     }
     location_key = body.location.lower().strip()
-    locations = broad_locations.get(location_key)
-    if locations:
+    location_config = broad_locations.get(location_key)
+    if location_config:
+        country, locations = location_config
         queries = [
-            f'"{body.niche}" "{city}" official website contact -directory -listings -yelp -tripadvisor'
+            f'"{body.niche}" "{city}" "{country}" official website contact -directory -listings -yelp -tripadvisor'
             for city in locations
         ]
         # Add the requested service to each city query without overloading the
