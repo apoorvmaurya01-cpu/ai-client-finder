@@ -121,6 +121,13 @@ class ResearchQualityTests(unittest.TestCase):
         with patch.object(main, "get", return_value="<html><title>Restaurant directory</title><body>Restaurants</body></html>"):
             self.assertIsNone(main.inspect_site(candidate, "Video Editing", "restaurants"))
 
+    def test_location_evidence_handles_country_and_city_aliases(self):
+        self.assertTrue(main.location_evidence("United States", "Independent restaurant in Seattle, Washington")[0])
+        self.assertTrue(main.location_evidence("India", "Restaurant in Lucknow, Uttar Pradesh")[0])
+        self.assertFalse(main.location_evidence("India", "Restaurant in Seattle, Washington")[0])
+        self.assertTrue(main.location_evidence("New York City, NY, USA", "Located in NYC")[0])
+        self.assertFalse(main.location_evidence("London, UK", "Located in Manchester")[0])
+
     def test_business_email_validation_rejects_invalid_tlds_and_job_mailboxes(self):
         self.assertTrue(main.is_valid_business_email("contact@offalleyseattle.com"))
         self.assertTrue(main.is_valid_business_email("hello@studio.design"))
