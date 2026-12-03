@@ -42,6 +42,7 @@ VALID_EMAIL_TLDS = {
 NON_CLIENT_MAILBOXES = {
     "jobs", "careers", "hr", "recruiting", "recruitment", "support",
     "privacy", "legal", "abuse", "security", "postmaster", "webmaster",
+    "press", "media", "editorial", "newsletter",
     "noreply", "no-reply", "donotreply",
 }
 
@@ -52,7 +53,7 @@ def is_valid_business_email(email):
         return False
     local, domain = value.rsplit("@", 1)
     tld = domain.rsplit(".", 1)[-1]
-    if tld not in VALID_EMAIL_TLDS or local in NON_CLIENT_MAILBOXES:
+    if tld not in VALID_EMAIL_TLDS or local in NON_CLIENT_MAILBOXES or local.startswith("ufe0e"):
         return False
     if any(term in value for term in (
         "example.com", "example@", "mysite.com", "test@", "sample@",
