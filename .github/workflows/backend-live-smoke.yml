@@ -1,0 +1,71 @@
+name: Live production smoke test
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-live-smoke.yml"
+  workflow_dispatch:
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Wait for the Render backend to become healthy
+        shell: bash
+        run: |
+          set -e
+          URL="https://apoorv-client-finder-engine.onrender.com"
+          for attempt in $(seq 1 24); do
+            CODE=$(curl -sS --max-time 20 -o /tmp/health.json -w "%{http_code}" "$URL/health" || true)
+            if [ "$CODE" = "200" ]; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            echo "Backend not ready yet (attempt $attempt/24, HTTP $CODE)."
+            sleep 15
+          done
+          echo "Backend did not become healthy within six minutes."
+          exit 1
+      - name: Check public search diagnostics
+        shell: bash
+        run: |
+          set -e
+          URL="https://apoorv-client-finder-engine.onrender.com"
+          curl -fsS --max-time 90 "$URL/diagnostics/search?q=restaurants%20United%20States%20official%20website%20contact&limit=3" -o /tmp/diagnostics.json
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/diagnostics.json", encoding="utf-8"))
+          print("Diagnostics response:", data.get("ok"), "candidate count:", data.get("count"))
+          for item in data.get("provider_checks", []):
+              print(item.get("source"), "HTTP", item.get("http_status"), "links", item.get("candidate_links"), "error", item.get("error"))
+          assert "provider_checks" in data, "Missing provider diagnostics"
+          PY
+      - name: Run a real live prospect search
+        shell: bash
+        run: |
+          set -e
+          URL="https://apoorv-client-finder-engine.onrender.com"
+          CODE=$(curl -sS --max-time 360 -o /tmp/research.json -w "%{http_code}" \
+            -H "Content-Type: application/json" \
+            -X POST "$URL/research" \
+            -d '{"niche":"restaurants","location":"United States","service":"Video Editing","quantity":5}' || true)
+          echo "Research HTTP status: $CODE"
+          cat /tmp/research.json
+          test "$CODE" = "200" || { echo "Live prospect search failed."; exit 1; }
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/research.json", encoding="utf-8"))
+          results = data.get("results", [])
+          assert results, "The live search returned no verified prospects."
+          required = {"name", "website", "domain", "score", "evidence", "opportunity"}
+          for lead in results:
+              missing = required - set(lead)
+              assert not missing, f"Lead missing fields: {sorted(missing)}"
+              assert isinstance(lead["score"], (int, float)), "Lead score is not numeric"
+              assert isinstance(lead["evidence"], list) and lead["evidence"], "Lead has no ranking evidence"
+          domains = [lead["domain"] for lead in results]
+          assert len(domains) == len(set(domains)), "Duplicate business domains were returned"
+          print(f"PASS: {len(results)} real prospect records returned; {data.get('inspected')} sites inspected.")
+          print("Scores:", [lead["score"] for lead in results])
+          PY
