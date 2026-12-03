@@ -112,14 +112,10 @@ def search_web(query, limit=12):
         ("bing_rss", "https://www.bing.com/search?format=rss&q=" + q),
         ("bing", "https://www.bing.com/search?q=" + q),
         ("brave", "https://search.brave.com/search?q=" + q),
-        ("duckduckgo", "https://html.duckduckgo.com/html/?q=" + q),
-        ("ecosia", "https://www.ecosia.org/search?q=" + q),
-        ("mojeek", "https://www.mojeek.com/search?q=" + q),
         ("qwant", "https://www.qwant.com/?q=" + q + "&t=web"),
         ("startpage", "https://www.startpage.com/sp/search?query=" + q),
         ("swisscows", "https://swisscows.com/en/web?query=" + q),
         ("marginalia", "https://search.marginalia.nu/search?query=" + q),
-        ("ask", "https://www.ask.com/web?q=" + q),
     ]
 
     def collect(source):
@@ -265,9 +261,9 @@ def is_directory_candidate(candidate):
     )
 
 
-def expand_directory_page(candidate, niche, limit=20):
+def expand_directory_page(candidate, niche, limit=12):
     """Turn public directory/article pages into official business-site candidates."""
-    html = get(candidate["url"])
+    html = get(candidate["url"], timeout=3.5)
     if not html:
         return []
     soup = BeautifulSoup(html, "html.parser")
@@ -512,14 +508,10 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
         ("bing_rss", "https://www.bing.com/search?format=rss&q=" + encoded),
         ("bing", "https://www.bing.com/search?q=" + encoded),
         ("brave", "https://search.brave.com/search?q=" + encoded),
-        ("duckduckgo", "https://html.duckduckgo.com/html/?q=" + encoded),
-        ("ecosia", "https://www.ecosia.org/search?q=" + encoded),
-        ("mojeek", "https://www.mojeek.com/search?q=" + encoded),
         ("qwant", "https://www.qwant.com/?q=" + encoded + "&t=web"),
         ("startpage", "https://www.startpage.com/sp/search?query=" + encoded),
         ("swisscows", "https://swisscows.com/en/web?query=" + encoded),
         ("marginalia", "https://search.marginalia.nu/search?query=" + encoded),
-        ("ask", "https://www.ask.com/web?q=" + encoded),
     ]
     checks = []
     for name, url in sources:
@@ -649,27 +641,35 @@ def build_search_queries(body):
 @app.post("/research")
 def research(body: ResearchRequest):
     queries = build_search_queries(body)
-    candidates, seen, seen_sources = [], set(), set()
-    # Three focused searches balance niche relevance with free-host request limits.
-    queries = queries[:3]
-    for query in queries:
+    raw_candidates, seen_sources = [], set()
+    # Two targeted searches keep the free-host request inside the proxy timeout.
+    for query in queries[:2]:
         for item in search_web(query, limit=body.quantity):
-            if is_directory_candidate(item):
-                source_host = parsed_url_host(item.get("url", ""))
-                if source_host in seen_sources:
-                    continue
+            source_host = parsed_url_host(item.get("url", ""))
+            if source_host and source_host not in seen_sources:
                 seen_sources.add(source_host)
-                expanded = expand_directory_page(item, body.niche)
-            else:
-                expanded = [item]
-            for candidate in expanded:
-                host = urlparse(candidate["url"]).netloc.lower().removeprefix("www.")
-                if host and host not in seen:
-                    seen.add(host)
-                    candidates.append(candidate)
-        if len(candidates) >= body.quantity * 2:
+                raw_candidates.append(item)
+        if len(raw_candidates) >= 12:
             break
-        time.sleep(1.0)
+        time.sleep(0.4)
+
+    directory_sources = [item for item in raw_candidates if is_directory_candidate(item)][:4]
+    candidates = [item for item in raw_candidates if not is_directory_candidate(item)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        expansions = [pool.submit(expand_directory_page, item, body.niche, 12) for item in directory_sources]
+        for future in as_completed(expansions):
+            try:
+                candidates.extend(future.result())
+            except Exception:
+                continue
+
+    unique_candidates, seen = [], set()
+    for candidate in candidates:
+        host = parsed_url_host(candidate.get("url", ""))
+        if host and host not in seen:
+            seen.add(host)
+            unique_candidates.append(candidate)
+    candidates = unique_candidates
     if not candidates:
         raise HTTPException(status_code=503, detail="The public search page returned no results. Try again later or change the niche/location.")
 
