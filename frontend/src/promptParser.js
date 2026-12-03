@@ -10,6 +10,17 @@ export function understandPrompt(raw) {
   else if (/web development|web design|build a website|website development|website design|need (?:a )?website|create (?:a )?website|landing page/.test(lower)) service = "Web Development";
   else if (/social media management|social media marketing|manage(?:ment)?\s+(?:their\s+)?(?:instagram|facebook|social)|(?:improve|manage|help with|grow|handle)\s+(?:their\s+)?(?:social media|instagram|facebook)|social media presence|social media/.test(lower)) service = "Social Media Management";
 
+  else if (/animation|motion graphics|3d animation|animated videos/.test(lower)) service = "Animation";
+  else if (/copywriting|content writing|blog writing|website copy|product descriptions/.test(lower)) service = "Copywriting";
+  else if (/ui\\s*\\/?\\s*ux|user interface|user experience/.test(lower)) service = "UI/UX Design";
+  else if (/email marketing|email campaigns|newsletter marketing/.test(lower)) service = "Email Marketing";
+  else if (/paid ads|google ads|facebook ads|meta ads|ppc|paid advertising/.test(lower)) service = "Paid Advertising";
+  else if (/virtual assistant|administrative support|admin assistance/.test(lower)) service = "Virtual Assistance";
+  else if (/photography|product photos|photo editing/.test(lower)) service = "Photography";
+  else if (/translation|translate|localization/.test(lower)) service = "Translation";
+  else if (/data entry|data processing/.test(lower)) service = "Data Entry";
+
+
   const locationMatch = lower.match(/\b(?:in|around|near|from)\s+(?:the\s+)?([a-z][a-z\s,.-]{1,45}?)(?=\s+(?:that|who|which|needing|need|with|for|looking|requiring|and|having)\b|[,.;]|$)/i);
   let location = "United States";
   if (locationMatch) {
