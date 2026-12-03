@@ -233,17 +233,61 @@ def health():
 
 @app.get("/diagnostics/search")
 def diagnostics_search(q: str = "restaurants United States Instagram reels", limit: int = 5):
-    """Temporary public diagnostic to verify outbound HTML search from Render."""
-    limit = max(1, min(limit, 10))
-    results = search_web(q[:240], limit=limit)
+    """Show exactly what each public HTML search source returns from Render."""
+    q = q[:240]
+    encoded = requests.utils.quote(q)
+    sources = [
+        ("google", "https://www.google.com/search?q=" + encoded + "&num=10"),
+        ("bing", "https://www.bing.com/search?q=" + encoded),
+        ("yahoo", "https://search.yahoo.com/search?p=" + encoded),
+        ("mojeek", "https://www.mojeek.com/search?q=" + encoded),
+        ("duckduckgo", "https://html.duckduckgo.com/html/?q=" + encoded),
+        ("duckduckgo_lite", "https://lite.duckduckgo.com/lite/?q=" + encoded),
+    ]
+    checks = []
+    for name, url in sources:
+        item = {"source": name, "http_status": None, "content_type": "",
+                "bytes": 0, "page_title": "", "candidate_links": 0,
+                "challenge": False, "error": ""}
+        try:
+            response = requests.get(
+                url,
+                headers={
+                    **HEADERS,
+                    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.9",
+                },
+                timeout=12,
+            )
+            item["http_status"] = response.status_code
+            item["content_type"] = response.headers.get("content-type", "")
+            item["bytes"] = len(response.content)
+            soup = BeautifulSoup(response.text, "html.parser")
+            title = soup.title.get_text(" ", strip=True) if soup.title else ""
+            item["page_title"] = title[:140]
+            text_sample = response.text[:150000].lower()
+            item["challenge"] = any(x in text_sample for x in (
+                "captcha", "unusual traffic", "verify you are human",
+                "robot check", "automated requests", "access denied"
+            ))
+            item["candidate_links"] = len([
+                a for a in soup.select("a[href]")
+                if (a.get("href", "").startswith("http")
+                    and urlparse(a.get("href", "")).netloc)
+            ])
+        except requests.RequestException as exc:
+            item["error"] = f"{type(exc).__name__}: {str(exc)[:220]}"
+        checks.append(item)
+    found = search_web(q, limit=max(1, min(limit, 10)))
     return {
-        "ok": bool(results),
-        "query": q[:240],
-        "count": len(results),
-        "results": results,
-        "note": "Public HTML page checks only; no paid search API is used."
+        "ok": bool(found),
+        "query": q,
+        "count": len(found),
+        "results": found,
+        "provider_checks": checks,
+        "note": "Diagnostics use public HTML pages only; no paid search API."
     }
-
 
 @app.post("/research")
 def research(body: ResearchRequest):
