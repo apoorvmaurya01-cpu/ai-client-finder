@@ -657,6 +657,11 @@ def research(body: ResearchRequest):
     return {
         "results": results[:body.quantity],
         "searched": len(candidates),
-        "inspected": len(results),
+        "inspected": len(inspect_candidates),
+        "qualified": len(results),
+        "candidate_samples": [
+            {"name": item.get("name", ""), "website": item.get("url", "")}
+            for item in inspect_candidates
+        ],
         "notice": "Results are gathered from public pages. Email addresses and opportunity signals must be verified before outreach.",
     }
