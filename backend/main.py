@@ -36,7 +36,7 @@ class ResearchRequest(BaseModel):
     quantity: int = Field(default=25, ge=5, le=50)
 
 
-def get(url, timeout=12):
+def get(url, timeout=5):
     try:
         r = requests.get(url, headers=HEADERS, timeout=timeout)
         if r.status_code == 200 and "text/html" in r.headers.get("content-type", ""):
@@ -240,7 +240,7 @@ def inspect_site(candidate, service, niche):
         if any(k in label for k in ("contact", "about", "team", "get-in-touch")):
             if urlparse(href).netloc.lower().removeprefix("www.") == parsed_url.netloc.lower().removeprefix("www."):
                 contact_urls.append(href)
-    for contact in list(dict.fromkeys(contact_urls))[:2]:
+    for contact in list(dict.fromkeys(contact_urls))[:1]:
         page = get(contact)
         if page:
             emails.update(EMAIL_RE.findall(page))
@@ -457,6 +457,8 @@ def research(body: ResearchRequest):
         f"{base} independent business website contact",
     ]
     candidates, seen = [], set()
+    # Keep the synchronous request within the free-host request budget.
+    queries = queries[:2]
     for query in queries:
         for item in search_web(query, limit=body.quantity):
             host = urlparse(item["url"]).netloc.lower().removeprefix("www.")
@@ -470,8 +472,9 @@ def research(body: ResearchRequest):
         raise HTTPException(status_code=503, detail="The public search page returned no results. Try again later or change the niche/location.")
 
     results = []
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(inspect_site, item, body.service, body.niche) for item in candidates[:body.quantity * 2]]
+    inspect_candidates = candidates[:min(body.quantity + 3, 8)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(inspect_site, item, body.service, body.niche) for item in inspect_candidates]
         for future in as_completed(futures):
             try:
                 lead = future.result()
