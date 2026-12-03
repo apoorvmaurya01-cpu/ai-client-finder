@@ -499,7 +499,7 @@ def inspect_site(candidate, service, niche, diagnostics=None):
         "evidence": evidence,
         "opportunity": opportunity,
         "source_url": url,
-        "snippet": candidate.get("snippet", ""),
+        "snippet": soup.get_text(" ", strip=True)[:500],
     }
 
 @app.get("/health")
