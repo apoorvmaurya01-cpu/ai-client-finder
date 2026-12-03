@@ -17,35 +17,41 @@ class ResearchQualityTests(unittest.TestCase):
         matched, _ = main.niche_evidence("restaurants", "Professional plumbing and drain repair services")
         self.assertFalse(matched)
 
-    def test_search_combines_google_and_bing_candidates(self):
+    def test_search_uses_public_bing_rss_feed(self):
         class Response:
             status_code = 200
-            headers = {"content-type": "text/html"}
-            def __init__(self, text):
-                self.text = text
+            headers = {"content-type": "application/rss+xml"}
+            text = """<rss><channel>
+                <item><title>Cafe One</title><link>https://cafe-one.example/</link><description>Cafe</description></item>
+                <item><title>Bistro Two</title><link>https://bistro-two.example/</link><description>Bistro</description></item>
+            </channel></rss>"""
 
-        pages = [
-            Response('<div class="MjjYud"><a href="https://cafe-one.example/"><h3>Cafe One</h3></a></div>'),
-            Response('<li class="b_algo"><h2><a href="https://bistro-two.example/">Bistro Two</a></h2></li>'),
-        ]
-        with patch.object(main.requests, "get", side_effect=pages):
-            found = main.search_web("restaurants in London", limit=5)
+        with patch.object(main.requests, "get", return_value=Response()):
+            found = main.search_web("restaurants in London", limit=2)
         self.assertEqual({item["url"] for item in found}, {
             "https://cafe-one.example/", "https://bistro-two.example/"
         })
 
-    def test_diagnostics_returns_raw_bing_candidates(self):
+    def test_diagnostics_returns_raw_search_candidates(self):
         class Response:
             status_code = 200
-            headers = {"content-type": "text/html"}
             content = b"html"
-            text = '<title>Bing</title><li class="b_algo"><h2><a href="https://bistro-two.example/">Bistro Two</a></h2></li>'
+            def __init__(self, text, content_type="text/html"):
+                self.text = text
+                self.headers = {"content-type": content_type}
 
-        with patch.object(main.requests, "get", return_value=Response()):
+        pages = [
+            Response("""<rss><channel><item><title>Cafe RSS</title><link>https://cafe-rss.example/</link></item></channel></rss>""", "application/rss+xml"),
+            Response('<title>Brave</title><a data-testid="result-title" href="https://brave-cafe.example/">Brave Cafe</a>'),
+            Response('<title>Bing</title><li class="b_algo"><h2><a href="https://bistro-two.example/">Bistro Two</a></h2></li>'),
+        ]
+        with patch.object(main.requests, "get", side_effect=pages):
             data = main.diagnostics_search(q="restaurants in London", limit=5)
-        self.assertEqual(data["count"], 1)
-        self.assertEqual(len(data["provider_checks"]), 1)
-        self.assertEqual(data["results"][0]["url"], "https://bistro-two.example/")
+        self.assertEqual(data["count"], 3)
+        self.assertEqual(len(data["provider_checks"]), 3)
+        self.assertEqual({x["url"] for x in data["results"]}, {
+            "https://cafe-rss.example/", "https://brave-cafe.example/", "https://bistro-two.example/"
+        })
 
     def test_directory_results_are_rejected(self):
         candidate = {
