@@ -8,6 +8,18 @@ import main
 
 
 class ResearchQualityTests(unittest.TestCase):
+    def test_broad_country_search_expands_to_real_business_cities(self):
+        body = main.ResearchRequest(
+            niche="restaurants", location="United States",
+            service="Video Editing", quantity=5
+        )
+        queries = main.build_search_queries(body)
+        self.assertEqual(len(queries), 3)
+        self.assertTrue(any("New York City" in query for query in queries))
+        self.assertTrue(any("Los Angeles" in query for query in queries))
+        self.assertTrue(any("Chicago" in query for query in queries))
+        self.assertTrue(all("-directory" in query for query in queries))
+
     def test_restaurant_synonyms_match(self):
         matched, hits = main.niche_evidence("restaurants", "A family-owned cafe and bistro serving dinner")
         self.assertTrue(matched)
