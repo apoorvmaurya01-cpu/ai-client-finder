@@ -126,6 +126,8 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertTrue(main.is_valid_business_email("hello@studio.design"))
         self.assertFalse(main.is_valid_business_email("nIG@tomo.seattle"))
         self.assertFalse(main.is_valid_business_email("jobs@tomo.com"))
+        self.assertFalse(main.is_valid_business_email("press@tomo.com"))
+        self.assertFalse(main.is_valid_business_email("ufe0einfo@tomo.com"))
         self.assertFalse(main.is_valid_business_email("example@mysite.com"))
 
     def test_publisher_domains_are_not_returned_as_business_leads(self):
