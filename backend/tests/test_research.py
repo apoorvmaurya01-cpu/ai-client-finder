@@ -121,6 +121,13 @@ class ResearchQualityTests(unittest.TestCase):
         with patch.object(main, "get", return_value="<html><title>Restaurant directory</title><body>Restaurants</body></html>"):
             self.assertIsNone(main.inspect_site(candidate, "Video Editing", "restaurants"))
 
+    def test_business_email_validation_rejects_invalid_tlds_and_job_mailboxes(self):
+        self.assertTrue(main.is_valid_business_email("contact@offalleyseattle.com"))
+        self.assertTrue(main.is_valid_business_email("hello@studio.design"))
+        self.assertFalse(main.is_valid_business_email("nIG@tomo.seattle"))
+        self.assertFalse(main.is_valid_business_email("jobs@tomo.com"))
+        self.assertFalse(main.is_valid_business_email("example@mysite.com"))
+
     def test_publisher_domains_are_not_returned_as_business_leads(self):
         candidate = {
             "name": "Off Alley restaurant review",
