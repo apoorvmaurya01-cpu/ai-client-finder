@@ -179,7 +179,7 @@ def search_web(query, limit=12, market="US"):
         ("brave", "https://search.brave.com/search?q=" + q),
         ("qwant", "https://www.qwant.com/?q=" + q + "&t=web&locale=en_" + market),
         ("startpage", "https://www.startpage.com/sp/search?query=" + q + "&language=english"),
-        ("swisscows", "https://swisscows.com/en/web?query=" + q + "&region=" + market.toLowerCase()),
+        ("swisscows", "https://swisscows.com/en/web?query=" + q + "&region=" + market.lower()),
         ("marginalia", "https://search.marginalia.nu/search?query=" + q),
     ]
 
