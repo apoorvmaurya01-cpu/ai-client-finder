@@ -121,7 +121,7 @@ function App() {
     <main className="main">
       <header className="topbar"><div className="crumb">Workspace / {view === "find" ? "Find clients" : "Saved leads"}</div>{view === "saved" && <button className="icon-btn" onClick={exportData}><Download /></button>}</header>
       <section className="content">
-        {status && <div className="alert success" onClick={() => setStatus("")}>{status} ×</div>}
+        {status && <div className={`alert ${/researching|waking up/i.test(status) ? "info" : /no suitable|no results|already saved|try again later/i.test(status) ? "warning" : /failed|error|not deployed|blocked|unavailable|could not/i.test(status) ? "error" : "success"}`} role="status" onClick={() => setStatus("")}>{status} ×</div>}
         {view === "find" ? <>
           <div className="page-heading"><div><p className="eyebrow">AUTOMATED PROSPECT RESEARCH</p><h1>Tell me who to find.</h1><p className="muted">Write one instruction. The research engine searches public web pages, checks business sites and looks for public contact emails.</p></div><span className="research-tag"><Globe /> No third-party search API</span></div>
           <form className="panel lead-form" onSubmit={research}>
