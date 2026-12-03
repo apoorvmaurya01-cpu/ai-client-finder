@@ -18,8 +18,8 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertTrue(any("New York City" in query for query in queries))
         self.assertTrue(any("Los Angeles" in query for query in queries))
         self.assertTrue(any("Chicago" in query for query in queries))
-        self.assertTrue(all("-directory" in query for query in queries))
         self.assertTrue(all('"United States"' in query for query in queries))
+        self.assertTrue(all("official website" in query for query in queries))
 
     def test_extended_freelance_services_add_relevant_search_terms(self):
         cases = {
