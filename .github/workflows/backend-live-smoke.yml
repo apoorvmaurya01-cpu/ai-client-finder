@@ -81,6 +81,8 @@ jobs:
           print("Qualified leads:", data.get("qualified", len(data.get("results", []))))
           for item in data.get("candidate_samples", []):
               print("INSPECTED CANDIDATE:", item.get("name"), item.get("website"))
+          for item in data.get("inspection_diagnostics", []):
+              print("INSPECTION RESULT:", item.get("website"), item.get("reason"))
           PY
           test "$CODE" = "200" || { echo "Live prospect search failed."; exit 1; }
           python - <<'PY'
