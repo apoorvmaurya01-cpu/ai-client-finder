@@ -245,7 +245,8 @@ DISCOVERY_DIRECTORY_HOSTS = (
 )
 SOCIAL_OR_SEARCH_HOSTS = (
     "facebook.com", "instagram.com", "linkedin.com", "youtube.com",
-    "tiktok.com", "google.com", "bing.com", "microsoft.com",
+    "tiktok.com", "twitter.com", "x.com", "apps.apple.com", "play.google.com",
+    "punchdrink.com", "thrillist.com", "safegraph.com", "google.com", "bing.com", "microsoft.com",
     "duckduckgo.com", "search.brave.com", "qwant.com", "ecosia.org",
     "startpage.com", "swisscows.com", "mojeek.com", "yahoo.com",
 )
@@ -291,9 +292,24 @@ def expand_directory_page(candidate, niche, limit=20):
             continue
         parent = anchor.find_parent(["article", "li", "section", "div"]) or anchor.parent
         heading = parent.select_one("h1, h2, h3, h4") if parent else None
+        if not heading:
+            for ancestor in anchor.parents:
+                if getattr(ancestor, "name", None) not in ("article", "li", "section", "div"):
+                    continue
+                if len(ancestor.select("a[href]")) > 8:
+                    continue
+                possible = ancestor.select_one("h1, h2, h3, h4")
+                if possible:
+                    parent, heading = ancestor, possible
+                    break
         label = anchor.get_text(" ", strip=True).lower()
         name = heading.get_text(" ", strip=True) if heading else anchor.get_text(" ", strip=True)
-        if len(name) < 3 or (not heading and label in generic_labels):
+        generic_link = (
+            label in generic_labels or "visit website" in label
+            or "external link" in label or "get our app" in label
+            or "book a table" in label or "app icon" in label
+        )
+        if len(name) < 3 or (not heading and generic_link):
             continue
         if host in seen:
             continue
@@ -633,12 +649,19 @@ def build_search_queries(body):
 @app.post("/research")
 def research(body: ResearchRequest):
     queries = build_search_queries(body)
-    candidates, seen = [], set()
+    candidates, seen, seen_sources = [], set(), set()
     # Three focused searches balance niche relevance with free-host request limits.
     queries = queries[:3]
     for query in queries:
         for item in search_web(query, limit=body.quantity):
-            expanded = expand_directory_page(item, body.niche) if is_directory_candidate(item) else [item]
+            if is_directory_candidate(item):
+                source_host = parsed_url_host(item.get("url", ""))
+                if source_host in seen_sources:
+                    continue
+                seen_sources.add(source_host)
+                expanded = expand_directory_page(item, body.niche)
+            else:
+                expanded = [item]
             for candidate in expanded:
                 host = urlparse(candidate["url"]).netloc.lower().removeprefix("www.")
                 if host and host not in seen:
