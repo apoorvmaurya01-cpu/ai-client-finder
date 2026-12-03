@@ -66,6 +66,28 @@ jobs:
           for item in data.get("results", []):
               print("CANDIDATE:", item.get("name"), item.get("url"))
           PY
+      - name: Test a second niche in the Indian market
+        shell: bash
+        run: |
+          set -e
+          URL="https://apoorv-client-finder-engine.onrender.com"
+          CODE=$(curl -sS --max-time 360 -o /tmp/india-research.json -w "%{http_code}" \
+            -H "Content-Type: application/json" \
+            -X POST "$URL/research" \
+            -d '{"niche":"dentists","location":"India","service":"Graphic Design","quantity":5}' || true)
+          echo "India dental search HTTP status: $CODE"
+          cat /tmp/india-research.json
+          test "$CODE" = "200" || { echo "India dental prospect search failed."; exit 1; }
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/india-research.json", encoding="utf-8"))
+          results = data.get("results", [])
+          assert results, "The Indian dental search returned no verified prospects."
+          for lead in results:
+              assert any("requested location" in item.lower() for item in lead.get("evidence", [])), f"Location not verified for {lead.get('domain')}"
+              assert any("requested niche" in item.lower() for item in lead.get("evidence", [])), f"Niche not verified for {lead.get('domain')}"
+          print(f"PASS: {len(results)} Indian dental prospects returned; {data.get('inspected')} sites inspected.")
+          PY
       - name: Run a real live prospect search
         shell: bash
         run: |
