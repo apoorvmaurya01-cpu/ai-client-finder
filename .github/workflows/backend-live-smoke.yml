@@ -27,6 +27,15 @@ jobs:
                 echo "PASS: exact commit is live."
                 exit 0
               fi
+              # Render may already be running a later main-branch commit that
+              # includes the expected backend changes. Accept only descendants.
+              if [ -n "$ACTUAL" ]; then
+                RELATION=$(curl -sS --max-time 20 "https://api.github.com/repos/apoorvmaurya01-cpu/ai-client-finder/compare/$EXPECTED...$ACTUAL" | python -c "import json,sys; print(json.load(sys.stdin).get('status',''))" 2>/dev/null || true)
+                if [ "$RELATION" = "ahead" ]; then
+                  echo "PASS: Render runs a newer commit containing the tested changes."
+                  exit 0
+                fi
+              fi
             else
               echo "Backend not ready yet (attempt $attempt/40, HTTP $CODE)."
             fi
