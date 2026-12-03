@@ -141,6 +141,28 @@ class ResearchQualityTests(unittest.TestCase):
         with patch.object(main, "get", return_value="<html><title>Restaurant directory</title><body>Restaurants</body></html>"):
             self.assertIsNone(main.inspect_site(candidate, "Video Editing", "restaurants"))
 
+    def test_search_market_uses_requested_country(self):
+        self.assertEqual(main.search_market_for_location("India"), "IN")
+        self.assertEqual(main.search_market_for_location("Lucknow, India"), "IN")
+        self.assertEqual(main.search_market_for_location("London, UK"), "GB")
+        self.assertEqual(main.search_market_for_location("United States"), "US")
+
+        class Response:
+            status_code = 200
+            headers = {"content-type": "application/rss+xml"}
+            text = """<rss><channel>
+                <item><title>Example Dental Clinic</title><link>https://clinic.example/</link></item>
+            </channel></rss>"""
+
+        requested_urls = []
+        def fake_get(url, **kwargs):
+            requested_urls.append(url)
+            return Response()
+
+        with patch.object(main.requests, "get", side_effect=fake_get):
+            main.search_web("dentists in India", limit=2, market="IN")
+        self.assertTrue(any("cc=IN" in url and "setlang=en-IN" in url for url in requested_urls))
+
     def test_location_evidence_handles_country_and_city_aliases(self):
         self.assertTrue(main.location_evidence("United States", "Independent restaurant in Seattle, Washington")[0])
         self.assertTrue(main.location_evidence("India", "Restaurant in Lucknow, Uttar Pradesh")[0])
