@@ -368,6 +368,9 @@ def inspect_site(candidate, service, niche, diagnostics=None):
     parsed_url = urlparse(url)
     if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc:
         return reject("invalid_url")
+    candidate_host = parsed_url.netloc.lower().removeprefix("www.")
+    if any(candidate_host == item or candidate_host.endswith("." + item) for item in DISCOVERY_DIRECTORY_HOSTS):
+        return reject("directory_or_publisher_domain")
     html = get(url)
     if not html:
         return reject("website_unreachable_or_blocked")
@@ -404,7 +407,7 @@ def inspect_site(candidate, service, niche, diagnostics=None):
     emails = sorted({
         e.strip(" .,:;<>") for e in emails
         if re.fullmatch(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", e, re.I)
-        and not any(x in e.lower() for x in ("example.com", "wix.com", "sentry.io", "domain.com"))
+        and not any(x in e.lower() for x in ("example.com", "wix.com", "wixpress.com", "sentry", "domain.com", "noreply", "no-reply"))
     })
 
     score = 25
