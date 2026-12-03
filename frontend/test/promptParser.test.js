@@ -23,6 +23,13 @@ test("maps near me to the user's known city", () => {
   );
 });
 
+test("parses nearby as the local city without adding it to the niche", () => {
+  assert.deepEqual(
+    understandPrompt("Find 10 gyms nearby"),
+    { niche: "gyms", location: "Lucknow, India", service: "Video Editing", quantity: 10 }
+  );
+});
+
 test("detects social media management without misclassifying reels editing", () => {
   assert.equal(understandPrompt("Find 10 salons in Mumbai to manage their Instagram").service, "Social Media Management");
   assert.equal(understandPrompt("Find 10 restaurants in Mumbai for Instagram reels").service, "Video Editing");
