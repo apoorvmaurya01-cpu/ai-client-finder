@@ -238,7 +238,9 @@ DISCOVERY_DIRECTORY_HOSTS = (
     "zomato.com", "justdial.com", "sulekha.com", "foursquare.com",
     "mapquest.com", "doordash.com", "ubereats.com", "grubhub.com",
     "manta.com", "bbb.org", "merchantcircle.com", "superpages.com",
-    "chamberofcommerce.com",
+    "chamberofcommerce.com", "nytimes.com", "seattletimes.com",
+    "latimes.com", "sfchronicle.com", "washingtonpost.com",
+    "infatuation.com", "grubstreet.com", "timeout.com", "thrillist.com",
 )
 SOCIAL_OR_SEARCH_HOSTS = (
     "facebook.com", "instagram.com", "linkedin.com", "youtube.com",
