@@ -478,21 +478,49 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
         "note": "Diagnostics show raw public HTML search links; no paid search API."
     }
 
+def build_search_queries(body):
+    service_terms = {
+        "Video Editing": '"Instagram" reels video content YouTube',
+        "Graphic Design": '"branding" design promotional graphics',
+        "Web Development": '"website" online booking enquiry',
+        "Social Media Management": '"Instagram" social media content',
+        "SEO": '"local search" website',
+    }
+    broad_locations = {
+        "united states": ["New York City", "Los Angeles", "Chicago"],
+        "usa": ["New York City", "Los Angeles", "Chicago"],
+        "us": ["New York City", "Los Angeles", "Chicago"],
+        "india": ["Delhi", "Mumbai", "Bengaluru"],
+        "united kingdom": ["London", "Manchester", "Birmingham"],
+        "uk": ["London", "Manchester", "Birmingham"],
+        "canada": ["Toronto", "Vancouver", "Montreal"],
+        "australia": ["Sydney", "Melbourne", "Brisbane"],
+    }
+    location_key = body.location.lower().strip()
+    locations = broad_locations.get(location_key)
+    if locations:
+        queries = [
+            f'"{body.niche}" "{city}" official website contact -directory -listings -yelp -tripadvisor'
+            for city in locations
+        ]
+        # Add the requested service to each city query without overloading the
+        # free host with a large number of sequential searches.
+        return [
+            f'{query} {service_terms.get(body.service, "official business website")}'
+            for query in queries
+        ]
+
+    base = f'"{body.niche}" "{body.location}"'
+    return [
+        f'{base} official website "contact us" -directory -listings -yelp -tripadvisor',
+        f'{base} {service_terms.get(body.service, "official business website")} official site -directory -listings',
+        f'independent {base} business website contact about -directory -listings',
+    ]
+
+
 @app.post("/research")
 def research(body: ResearchRequest):
-    service_terms = {
-        "Video Editing": "official website video content Instagram reels YouTube",
-        "Graphic Design": "official website branding visual identity promotional design",
-        "Web Development": "official website contact about",
-        "Social Media Management": "official website social media content",
-        "SEO": "official website local search business",
-    }
-    base = f"{body.niche} {body.location}"
-    queries = [
-        f'"{body.niche}" "{body.location}" official website contact',
-        f'{base} {service_terms.get(body.service, "official business website")} contact',
-        f'independent {base} business website contact about',
-    ]
+    queries = build_search_queries(body)
     candidates, seen = [], set()
     # Three focused searches balance niche relevance with free-host request limits.
     queries = queries[:3]
