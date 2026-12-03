@@ -13,7 +13,16 @@ function serviceValue(service) {
     "Graphic Design": "I can create consistent, professional visual assets—from promotional creatives and menus to social posts—that make your brand easier to recognise.",
     "Web Development": "I can build or improve a fast, mobile-friendly website with clear navigation and a simple path for customers to enquire or book.",
     "Social Media Management": "I can help plan a consistent content presence, create platform-ready posts and keep the brand voice clear.",
-    "SEO": "I can improve the foundations of your website's search visibility with clear page structure, useful content and local-intent optimisation."
+    "SEO": "I can improve the foundations of your website's search visibility with clear page structure, useful content and local-intent optimisation.",
+    "Animation": "I can create purposeful motion graphics and short animations that explain products, strengthen campaigns and make brand content more engaging.",
+    "Copywriting": "I can write clear, audience-focused website and campaign copy with stronger structure, useful calls to action and a consistent brand voice.",
+    "UI/UX Design": "I can improve interface clarity and user flows with practical wireframes, visual hierarchy and mobile-first design thinking.",
+    "Email Marketing": "I can help plan focused email campaigns, write useful messages and improve newsletter consistency and calls to action.",
+    "Paid Advertising": "I can help prepare ad creative and campaign messaging, with clear testing ideas and landing-page alignment.",
+    "Virtual Assistance": "I can support recurring admin workflows, research, organisation and customer-facing tasks with clear processes.",
+    "Photography": "I can create or edit product and brand imagery that presents the business consistently across its website and social channels.",
+    "Translation": "I can translate and localise customer-facing content so it reads naturally for the intended audience.",
+    "Data Entry": "I can organise and maintain accurate digital records, product listings and structured business information."
   };
   return offers[service] || "I can help improve your brand's digital presence with practical, well-presented creative work.";
 }
