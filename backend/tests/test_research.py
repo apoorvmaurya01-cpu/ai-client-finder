@@ -34,6 +34,26 @@ class ResearchQualityTests(unittest.TestCase):
             "https://cafe-one.example/", "https://bistro-two.example/"
         })
 
+    def test_diagnostics_returns_raw_google_and_bing_candidates(self):
+        class Response:
+            status_code = 200
+            headers = {"content-type": "text/html"}
+            content = b"html"
+            def __init__(self, text):
+                self.text = text
+
+        pages = [
+            Response('<title>Google</title><div class="MjjYud"><a href="https://cafe-one.example/"><h3>Cafe One</h3></a></div>'),
+            Response('<title>Bing</title><li class="b_algo"><h2><a href="https://bistro-two.example/">Bistro Two</a></h2></li>'),
+        ]
+        with patch.object(main.requests, "get", side_effect=pages):
+            data = main.diagnostics_search(q="restaurants in London", limit=5)
+        self.assertEqual(data["count"], 2)
+        self.assertEqual(len(data["provider_checks"]), 2)
+        self.assertEqual({x["url"] for x in data["results"]}, {
+            "https://cafe-one.example/", "https://bistro-two.example/"
+        })
+
     def test_directory_results_are_rejected(self):
         candidate = {
             "name": "The Best Restaurants in Town - Directory",
