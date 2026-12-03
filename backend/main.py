@@ -688,7 +688,7 @@ def research(body: ResearchRequest):
                 if lead:
                     results.append(lead)
             except Exception as exc:
-                inspection_diagnostics[item["url"]] = "inspection_error:" + type(exc).__name__
+                inspection_diagnostics[item["url"]] = "inspection_error:" + type(exc).__name__ + ":" + str(exc)[:160]
     results.sort(key=lambda x: (x["score"], bool(x["email"])), reverse=True)
     return {
         "results": results[:body.quantity],
