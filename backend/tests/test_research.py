@@ -44,6 +44,23 @@ class ResearchQualityTests(unittest.TestCase):
             "https://cafe-one.example/", "https://bistro-two.example/"
         })
 
+    def test_search_skips_listicles_and_keeps_individual_business_sites(self):
+        class Response:
+            status_code = 200
+            headers = {"content-type": "application/rss+xml"}
+            text = """<rss><channel>
+                <item><title>The 38 Best Restaurants in Chicago</title><link>https://eater.example/maps/best</link></item>
+                <item><title>Best Restaurants Near Me</title><link>https://guide.example/restaurants</link></item>
+                <item><title>Cafe North</title><link>https://cafe-north.example/</link></item>
+                <item><title>Bistro West</title><link>https://bistro-west.example/</link></item>
+            </channel></rss>"""
+
+        with patch.object(main.requests, "get", return_value=Response()):
+            found = main.search_web("restaurants in Chicago", limit=2)
+        self.assertEqual({item["url"] for item in found}, {
+            "https://cafe-north.example/", "https://bistro-west.example/"
+        })
+
     def test_diagnostics_returns_raw_search_candidates(self):
         class Response:
             status_code = 200
