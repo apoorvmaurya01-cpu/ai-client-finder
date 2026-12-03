@@ -418,7 +418,9 @@ def inspect_site(candidate, service, niche, diagnostics=None):
         evidence.append("The website links to an internal contact/about page.")
 
     has_social_video = any(k in lower for k in ("instagram", "reels", "youtube", "video", "tiktok"))
-    has_video_link = any(k in host for host in ("youtube.com", "youtu.be", "vimeo.com", "tiktok.com") for host in [urlparse(a.get("href", "")).netloc.lower() for a in soup.find_all("a", href=True)])
+    video_hosts = ("youtube.com", "youtu.be", "vimeo.com", "tiktok.com")
+    linked_hosts = [urlparse(a.get("href", "")).netloc.lower() for a in soup.find_all("a", href=True)]
+    has_video_link = any(video_host in link_host for video_host in video_hosts for link_host in linked_hosts)
     has_video_embed = bool(soup.select("video, iframe[src*='youtube'], iframe[src*='vimeo']"))
     has_social = bool(socials)
     if service == "Video Editing":
