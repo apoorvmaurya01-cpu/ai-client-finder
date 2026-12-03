@@ -79,7 +79,8 @@ def unwrap(url):
 def search_web(query, limit=12):
     """
     Best-effort search of public HTML pages only. No search API, API key,
-    paid proxy, or browser automation is used.
+    paid proxy, or browser automation is used. Google and Bing are combined
+    so one thin result page cannot prematurely end prospect discovery.
     """
     q = requests.utils.quote(query)
     sources = [
@@ -90,13 +91,27 @@ def search_web(query, limit=12):
         ("https://html.duckduckgo.com/html/?q=" + q, "ddg"),
         ("https://lite.duckduckgo.com/lite/?q=" + q, "ddg"),
     ]
-    blocked = ("duckduckgo.com", "bing.com", "microsoft.com", "google.com",
-               "yahoo.com", "mojeek.com", "wikipedia.org", "yelp.com",
-               "yellowpages.com", "tripadvisor.com", "opentable.com",
-               "restaurantji.com", "hungryhuy.com", "ubereats.com",
-               "doordash.com", "grubhub.com", "mapquest.com",
-               "foursquare.com", "facebook.com", "instagram.com")
-    for search_url, engine in sources:
+    blocked = (
+        "duckduckgo.com", "bing.com", "microsoft.com", "google.com",
+        "yahoo.com", "mojeek.com", "wikipedia.org", "yelp.com",
+        "yellowpages.com", "tripadvisor.com", "opentable.com",
+        "restaurantji.com", "hungryhuy.com", "ubereats.com",
+        "doordash.com", "grubhub.com", "mapquest.com",
+        "foursquare.com", "facebook.com", "instagram.com",
+        "chamberofcommerce.com", "manta.com", "bbb.org",
+        "zomato.com", "justdial.com", "sulekha.com",
+        "merchantcircle.com", "superpages.com",
+    )
+    selectors = {
+        "google": ["div.MjjYud a[href]", "a[jsname][href]"],
+        "bing": ["li.b_algo h2 a[href]"],
+        "yahoo": ["div.algo a[href]", "h3 a[href]"],
+        "mojeek": ["ul.results-standard li a.ob[href]", "a.ob[href]"],
+        "ddg": [".result a.result__a[href]", "a.result-link[href]"],
+    }
+    collected, seen_hosts = [], set()
+
+    def collect_from(search_url, engine):
         try:
             response = requests.get(
                 search_url,
@@ -107,65 +122,64 @@ def search_web(query, limit=12):
                     "Accept-Language": "en-US,en;q=0.9",
                     "Referer": search_url.split("/", 3)[0] + "//" + search_url.split("/", 3)[2] + "/",
                 },
-                timeout=15,
+                timeout=12,
             )
             if response.status_code != 200 or "html" not in response.headers.get("content-type", "").lower():
                 print(f"SEARCH {engine}: HTTP {response.status_code}, type={response.headers.get('content-type','')}")
-                continue
+                return
             html = response.text
         except requests.RequestException as exc:
             print(f"SEARCH {engine}: {type(exc).__name__}: {exc}")
-            continue
+            return
 
         soup = BeautifulSoup(html, "html.parser")
-        rows, seen_urls = [], set()
-        selectors = {
-            "google": ["div.MjjYud a[href]", "a[jsname][href]"],
-            "bing": ["li.b_algo h2 a[href]"],
-            "yahoo": ["div.algo a[href]", "h3 a[href]"],
-            "mojeek": ["ul.results-standard li a.ob[href]", "a.ob[href]"],
-            "ddg": [".result a.result__a[href]", "a.result-link[href]"],
-        }
         anchors = []
         for selector in selectors[engine]:
             anchors.extend(soup.select(selector))
-        # Last-resort extraction: keep only external links that look like
-        # result links; this handles harmless search-page markup changes.
         if not anchors:
             anchors = soup.select("a[href]")
+        added = 0
         for a in anchors:
             url = unwrap(a.get("href", ""))
             parsed = urlparse(url)
             host = parsed.netloc.lower().removeprefix("www.")
-            if not url.startswith(("http://", "https://")) or not host:
+            if parsed.scheme not in ("http", "https") or not host:
                 continue
-            if any(x in host for x in blocked) or url in seen_urls:
+            if any(x in host for x in blocked) or host in seen_hosts:
                 continue
             title = a.get_text(" ", strip=True)
             if len(title) < 3:
                 continue
-            # Avoid links to search controls, privacy pages, and generic menus.
             if any(x in (parsed.path + " " + title).lower() for x in
                    ("/preferences", "/settings", "/privacy", "/help", "sign in")):
                 continue
-            seen_urls.add(url)
+            seen_hosts.add(host)
             parent = a.find_parent(["li", "div", "article", "tr"]) or a.parent
             snippet_node = parent.select_one("p, .result__snippet, .b_caption") if parent else None
-            rows.append({
+            collected.append({
                 "name": title[:220],
                 "url": url,
                 "snippet": snippet_node.get_text(" ", strip=True)[:500] if snippet_node else "",
             })
-            if len(rows) >= limit:
-                print(f"SEARCH {engine}: {len(rows)} results")
-                return rows
-        print(f"SEARCH {engine}: HTTP 200 but parsed {len(rows)} candidate links; bytes={len(html)}")
-        if rows:
-            return rows
-        if any(token in html.lower() for token in ("captcha", "unusual traffic", "verify you are human", "robot check")):
-            print(f"SEARCH {engine}: anti-bot challenge detected")
-    return []
+            added += 1
+            if len(collected) >= limit:
+                break
+        print(f"SEARCH {engine}: HTTP 200, added {added}, total {len(collected)}, bytes={len(html)}")
 
+    # Use both major providers before deciding the search was successful.
+    for search_url, engine in sources[:2]:
+        collect_from(search_url, engine)
+        if len(collected) >= limit:
+            return collected[:limit]
+    if collected:
+        return collected[:limit]
+
+    # Only try secondary sources when Google and Bing yielded no usable links.
+    for search_url, engine in sources[2:]:
+        collect_from(search_url, engine)
+        if collected:
+            return collected[:limit]
+    return []
 
 NICHE_SYNONYMS = {
     "restaurant": ("restaurant", "cafe", "café", "bistro", "eatery", "diner", "grill", "kitchen", "dining", "pizzeria", "trattoria"),
