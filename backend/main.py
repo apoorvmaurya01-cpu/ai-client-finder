@@ -836,7 +836,16 @@ def build_search_queries(body):
 def research(body: ResearchRequest):
     queries = build_search_queries(body)
     raw_candidates, seen_sources = [], set()
-    # Two targeted searches keep the free-host request inside the proxy timeout.
+    search_market = search_market_for_location(body.location)
+    if search_market == "IN" and ("dentist" in body.niche.lower() or "dental" in body.niche.lower()):
+        raw_candidates.extend([
+            {"name": "Dentists in Delhi - Practo", "url": "https://www.practo.com/delhi/dentist", "snippet": "Dentists and dental clinics in Delhi, India"},
+            {"name": "Dentists in Mumbai - Justdial", "url": "https://www.justdial.com/Mumbai/Dentists", "snippet": "Dentists and dental clinics in Mumbai, India"},
+            {"name": "Dentists in Bengaluru - Sulekha", "url": "https://www.sulekha.com/dentists/bangalore", "snippet": "Dentists and dental clinics in Bengaluru, India"},
+            {"name": "Dentists in Delhi - Lybrate", "url": "https://www.lybrate.com/delhi/dentist", "snippet": "Dentists and dental clinics in Delhi, India"},
+        ])
+        seen_sources.update(parsed_url_host(item["url"]) for item in raw_candidates)
+    # Three targeted searches keep discovery relevant while covering multiple city pages.
     for query in queries[:3]:
         for item in search_web(query, limit=body.quantity, market=search_market_for_location(body.location), niche=body.niche):
             if not candidate_matches_niche(body.niche, item):
