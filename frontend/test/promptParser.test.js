@@ -26,6 +26,7 @@ test("maps near me to the user's known city", () => {
 test("detects social media management without misclassifying reels editing", () => {
   assert.equal(understandPrompt("Find 10 salons in Mumbai to manage their Instagram").service, "Social Media Management");
   assert.equal(understandPrompt("Find 10 restaurants in Mumbai for Instagram reels").service, "Video Editing");
+  assert.equal(understandPrompt("Find 10 cafes in Delhi that need better social media").service, "Social Media Management");
 });
 
 test("recognizes website and SEO requests", () => {
