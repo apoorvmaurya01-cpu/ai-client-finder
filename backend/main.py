@@ -342,23 +342,28 @@ def niche_evidence(niche, content):
     return bool(hits), hits[:4]
 
 
-def inspect_site(candidate, service, niche):
+def inspect_site(candidate, service, niche, diagnostics=None):
     url = candidate["url"]
+
+    def reject(reason):
+        if diagnostics is not None:
+            diagnostics[url] = reason
+        return None
     parsed_url = urlparse(url)
     if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc:
-        return None
+        return reject("invalid_url")
     html = get(url)
     if not html:
-        return None
+        return reject("website_unreachable_or_blocked")
     soup = BeautifulSoup(html, "html.parser")
     text = soup.get_text(" ", strip=True)[:35000]
     title = soup.title.get_text(" ", strip=True) if soup.title else candidate["name"]
     lower = (title + " " + text + " " + candidate.get("snippet", "")).lower()
     if any(term in (candidate.get("name", "") + " " + title).lower() for term in DIRECTORY_TERMS):
-        return None
+        return reject("directory_or_listicle_page")
     matches_niche, niche_hits = niche_evidence(niche, lower)
     if not matches_niche:
-        return None
+        return reject("requested_niche_not_confirmed")
 
     emails = set(EMAIL_RE.findall(html))
     for a in soup.select('a[href^="mailto:"]'):
@@ -454,6 +459,8 @@ def inspect_site(candidate, service, niche):
 
     score = min(95, score)
     domain = parsed_url.netloc.lower().removeprefix("www.")
+    if diagnostics is not None:
+        diagnostics[url] = "qualified"
     return {
         "name": title[:140] or candidate["name"],
         "website": url,
@@ -643,16 +650,20 @@ def research(body: ResearchRequest):
         raise HTTPException(status_code=503, detail="The public search page returned no results. Try again later or change the niche/location.")
 
     results = []
+    inspection_diagnostics = {}
     inspect_candidates = candidates[:min(body.quantity + 3, 8)]
     with ThreadPoolExecutor(max_workers=8) as pool:
-        futures = [pool.submit(inspect_site, item, body.service, body.niche) for item in inspect_candidates]
-        for future in as_completed(futures):
+        futures = [
+            pool.submit(inspect_site, item, body.service, body.niche, inspection_diagnostics)
+            for item in inspect_candidates
+        ]
+        for future, item in zip(futures, inspect_candidates):
             try:
                 lead = future.result()
                 if lead:
                     results.append(lead)
-            except Exception:
-                continue
+            except Exception as exc:
+                inspection_diagnostics[item["url"]] = "inspection_error:" + type(exc).__name__
     results.sort(key=lambda x: (x["score"], bool(x["email"])), reverse=True)
     return {
         "results": results[:body.quantity],
@@ -662,6 +673,10 @@ def research(body: ResearchRequest):
         "candidate_samples": [
             {"name": item.get("name", ""), "website": item.get("url", "")}
             for item in inspect_candidates
+        ],
+        "inspection_diagnostics": [
+            {"website": url, "reason": reason}
+            for url, reason in inspection_diagnostics.items()
         ],
         "notice": "Results are gathered from public pages. Email addresses and opportunity signals must be verified before outreach.",
     }
