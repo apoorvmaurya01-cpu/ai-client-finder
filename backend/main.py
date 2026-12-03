@@ -37,7 +37,7 @@ class ResearchRequest(BaseModel):
     quantity: int = Field(default=25, ge=5, le=50)
 
 
-def get(url, timeout=5):
+def get(url, timeout=4):
     try:
         r = requests.get(url, headers=HEADERS, timeout=timeout)
         if r.status_code == 200 and "html" in r.headers.get("content-type", "").lower():
@@ -264,9 +264,9 @@ def is_directory_candidate(candidate):
     )
 
 
-def expand_directory_page(candidate, niche, limit=12):
+def expand_directory_page(candidate, niche, limit=8):
     """Turn public directory/article pages into official business-site candidates."""
-    html = get(candidate["url"], timeout=3.5)
+    html = get(candidate["url"], timeout=3)
     if not html:
         return []
     soup = BeautifulSoup(html, "html.parser")
@@ -398,12 +398,13 @@ def inspect_site(candidate, service, niche, diagnostics=None):
         if any(k in label for k in ("contact", "about", "team", "get-in-touch")):
             if urlparse(href).netloc.lower().removeprefix("www.") == parsed_url.netloc.lower().removeprefix("www."):
                 contact_urls.append(href)
-    for contact in list(dict.fromkeys(contact_urls))[:1]:
-        page = get(contact)
-        if page:
-            emails.update(EMAIL_RE.findall(page))
-            for match in re.findall(r'href=["\']mailto:([^"\']+)', page, re.I):
-                emails.add(match.split("?")[0])
+    if not emails:
+        for contact in list(dict.fromkeys(contact_urls))[:1]:
+            page = get(contact)
+            if page:
+                emails.update(EMAIL_RE.findall(page))
+                for match in re.findall(r'href=["\']mailto:([^"\']+)', page, re.I):
+                    emails.add(match.split("?")[0])
     emails = sorted({
         e.strip(" .,:;<>") for e in emails
         if re.fullmatch(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", e, re.I)
@@ -657,14 +658,14 @@ def research(body: ResearchRequest):
             if source_host and source_host not in seen_sources:
                 seen_sources.add(source_host)
                 raw_candidates.append(item)
-        if len(raw_candidates) >= 12:
+        if len(raw_candidates) >= 10:
             break
         time.sleep(0.4)
 
-    directory_sources = [item for item in raw_candidates if is_directory_candidate(item)][:4]
+    directory_sources = [item for item in raw_candidates if is_directory_candidate(item)][:3]
     candidates = [item for item in raw_candidates if not is_directory_candidate(item)]
     with ThreadPoolExecutor(max_workers=4) as pool:
-        expansions = [pool.submit(expand_directory_page, item, body.niche, 12) for item in directory_sources]
+        expansions = [pool.submit(expand_directory_page, item, body.niche, 8) for item in directory_sources]
         for future in as_completed(expansions):
             try:
                 candidates.extend(future.result())
@@ -683,7 +684,7 @@ def research(body: ResearchRequest):
 
     results = []
     inspection_diagnostics = {}
-    inspect_candidates = candidates[:min(body.quantity + 3, 8)]
+    inspect_candidates = candidates[:min(body.quantity + 1, 6)]
     with ThreadPoolExecutor(max_workers=8) as pool:
         future_items = {
             pool.submit(inspect_site, item, body.service, body.niche, inspection_diagnostics): item
