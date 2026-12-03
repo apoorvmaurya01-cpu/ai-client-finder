@@ -167,14 +167,63 @@ def search_web(query, limit=12):
     return []
 
 
-def inspect_site(candidate, service):
+NICHE_SYNONYMS = {
+    "restaurant": ("restaurant", "cafe", "café", "bistro", "eatery", "diner", "grill", "kitchen", "dining", "pizzeria", "trattoria"),
+    "dentist": ("dentist", "dental", "dentistry", "orthodont"),
+    "gym": ("gym", "fitness", "health club", "crossfit", "pilates"),
+    "hotel": ("hotel", "motel", "resort", "lodging", "inn"),
+    "salon": ("salon", "hair", "barber", "beauty"),
+    "law firm": ("law firm", "attorney", "lawyer", "legal"),
+    "real estate": ("real estate", "realtor", "property", "estate agent"),
+    "photographer": ("photographer", "photography", "photo studio"),
+    "plumber": ("plumber", "plumbing"),
+    "agency": ("agency", "marketing agency", "creative agency"),
+}
+DIRECTORY_TERMS = (
+    "directory", "business listings", "top 10", "best restaurants",
+    "best dentists", "best gyms", "near me", "tripadvisor", "opentable",
+    "yelp", "yellow pages", "restaurantji", "mapquest", "foursquare",
+    "doordash", "ubereats", "grubhub",
+)
+GENERIC_WORDS = {
+    "the", "and", "for", "with", "near", "best", "top", "local", "business",
+    "businesses", "company", "companies", "official", "website", "websites",
+    "in", "of", "a", "an", "to", "that", "who",
+}
+
+
+def niche_evidence(niche, content):
+    lower = content.lower()
+    key = niche.lower().strip()
+    for group, terms in NICHE_SYNONYMS.items():
+        if group in key or any(term in key for term in terms[:2]):
+            hits = [term for term in terms if term in lower]
+            return bool(hits), hits[:4]
+    tokens = [x for x in re.findall(r"[a-z0-9]+", key) if x not in GENERIC_WORDS and len(x) > 2]
+    if not tokens:
+        return True, []
+    hits = [token for token in tokens if token in lower]
+    return bool(hits), hits[:4]
+
+
+def inspect_site(candidate, service, niche):
     url = candidate["url"]
+    parsed_url = urlparse(url)
+    if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc:
+        return None
     html = get(url)
     if not html:
         return None
     soup = BeautifulSoup(html, "html.parser")
-    text = soup.get_text(" ", strip=True)[:25000]
+    text = soup.get_text(" ", strip=True)[:35000]
     title = soup.title.get_text(" ", strip=True) if soup.title else candidate["name"]
+    lower = (title + " " + text + " " + candidate.get("snippet", "")).lower()
+    if any(term in (candidate.get("name", "") + " " + title).lower() for term in DIRECTORY_TERMS):
+        return None
+    matches_niche, niche_hits = niche_evidence(niche, lower)
+    if not matches_niche:
+        return None
+
     emails = set(EMAIL_RE.findall(html))
     for a in soup.select('a[href^="mailto:"]'):
         emails.add(a.get("href", "").split(":", 1)[-1].split("?")[0])
@@ -187,49 +236,88 @@ def inspect_site(candidate, service):
             socials.setdefault(next((s for s in SOCIAL_HOSTS if s in host), "social"), href)
         label = (a.get_text(" ", strip=True) + " " + a["href"]).lower()
         if any(k in label for k in ("contact", "about", "team", "get-in-touch")):
-            if urlparse(href).netloc == urlparse(url).netloc:
+            if urlparse(href).netloc.lower().removeprefix("www.") == parsed_url.netloc.lower().removeprefix("www."):
                 contact_urls.append(href)
-    for contact in contact_urls[:2]:
+    for contact in list(dict.fromkeys(contact_urls))[:2]:
         page = get(contact)
         if page:
             emails.update(EMAIL_RE.findall(page))
             for match in re.findall(r'href=["\']mailto:([^"\']+)', page, re.I):
                 emails.add(match.split("?")[0])
-    emails = sorted(e for e in emails if not any(x in e.lower() for x in ("example.com", "wix.com", "sentry.io")))
+    emails = sorted({
+        e.strip(" .,:;<>") for e in emails
+        if re.fullmatch(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", e, re.I)
+        and not any(x in e.lower() for x in ("example.com", "wix.com", "sentry.io", "domain.com"))
+    })
 
-    lower = (title + " " + text + " " + candidate["snippet"]).lower()
-    score = 35
-    evidence = []
-    if not emails:
-        evidence.append("No public email was found on the pages checked.")
-    else:
+    score = 25
+    evidence = [f"Website content matches the requested niche ({', '.join(niche_hits)})." if niche_hits else "Website content matches the requested niche."]
+    score += 25
+    if emails:
         score += 12
-        evidence.append("A public email address is listed on the website.")
-    if not socials:
-        score += 10
-        evidence.append("No linked social profile was found in the website navigation.")
-    if any(k in lower for k in ("instagram", "reels", "youtube", "video")):
-        score += 8
-        evidence.append("The site references social or video content.")
-    if any(k in lower for k in ("menu", "book now", "reservations", "order online", "shop")):
+        evidence.append("A public email address was found on the business website or its contact page.")
+    else:
+        evidence.append("No public email was found on the checked website pages; use its official contact route if available.")
+    if contact_urls:
         score += 5
+        evidence.append("The website links to an internal contact/about page.")
+
+    has_social_video = any(k in lower for k in ("instagram", "reels", "youtube", "video", "tiktok"))
+    has_video_link = any(k in host for host in ("youtube.com", "youtu.be", "vimeo.com", "tiktok.com") for host in [urlparse(a.get("href", "")).netloc.lower() for a in soup.find_all("a", href=True)])
+    has_video_embed = bool(soup.select("video, iframe[src*='youtube'], iframe[src*='vimeo']"))
+    has_social = bool(socials)
     if service == "Video Editing":
-        if any(k in lower for k in ("instagram", "reels", "youtube", "video", "social")):
+        if has_video_link or has_video_embed:
+            score += 18
+            evidence.append("The website contains a public video link or embedded video.")
+        elif has_social_video or has_social:
             score += 10
-        opportunity = "Review the latest public social posts and assess whether consistent short-form video could improve product or service discovery."
+            evidence.append("The website references social/video channels, creating a possible short-form content fit.")
+        else:
+            evidence.append("No direct public video/social-content need was verified; inspect recent posts before pitching.")
+        opportunity = (
+            "The website contains video content. Review its latest public posts and propose one specific short-form edit "
+            "that could showcase its products, atmosphere or customer experience."
+            if has_video_link or has_video_embed else
+            "Check the business's current social channels first. If its posts rely mainly on static images or irregular videos, "
+            "offer one short-form reel concept tailored to its products or services."
+        )
     elif service == "Graphic Design":
-        opportunity = "Review the public brand, menus and promotional graphics for consistency and clarity before proposing a specific design improvement."
-        if any(k in lower for k in ("menu", "offers", "promotion", "brand")):
-            score += 8
+        design_signals = [k for k in ("menu", "offers", "promotions", "brand", "services", "products") if k in lower]
+        if design_signals:
+            score += min(18, 6 + 3 * len(design_signals))
+            evidence.append("The website contains design-relevant business content: " + ", ".join(design_signals[:4]) + ".")
+        opportunity = "Review the visible brand identity and promotional materials, then suggest one concrete improvement to improve consistency and clarity."
     elif service == "Web Development":
-        opportunity = "Review the website on mobile and check navigation, speed and enquiry paths for a specific improvement."
         if not soup.select_one("meta[name='viewport']"):
             score += 12
-            evidence.append("The website does not expose a mobile viewport meta tag.")
+            evidence.append("The website is missing a standard mobile viewport declaration.")
+        if not soup.find("form"):
+            evidence.append("No enquiry form was detected on the homepage; check the contact page before suggesting one.")
+        if soup.find("form"):
+            score += 5
+            evidence.append("A form is present on the website.")
+        opportunity = "Check the site on mobile and test its navigation and enquiry journey; pitch only a specific issue you can reproduce."
+    elif service == "Social Media Management":
+        if has_social:
+            score += 15
+            evidence.append("The website links to at least one social profile.")
+        else:
+            evidence.append("No social profile link was detected on the website; this does not confirm the business is inactive on social media.")
+        opportunity = "Review the linked social profiles for posting consistency and content quality, then suggest a practical monthly content plan."
+    elif service == "SEO":
+        if soup.title and soup.select_one("meta[name='description']"):
+            score += 10
+            evidence.append("The homepage has a title and meta description.")
+        elif not soup.select_one("meta[name='description']"):
+            evidence.append("The homepage has no meta description tag.")
+            score += 5
+        opportunity = "Audit a few important pages for titles, descriptions, local intent and useful service information; pitch only issues you can demonstrate."
     else:
-        opportunity = "Review the public customer journey and identify one evidence-based improvement relevant to the requested service."
+        opportunity = "Review the public customer journey and identify one verifiable improvement relevant to the requested service."
+
     score = min(95, score)
-    domain = urlparse(url).netloc.lower().removeprefix("www.")
+    domain = parsed_url.netloc.lower().removeprefix("www.")
     return {
         "name": title[:140] or candidate["name"],
         "website": url,
@@ -242,9 +330,8 @@ def inspect_site(candidate, service):
         "evidence": evidence,
         "opportunity": opportunity,
         "source_url": url,
-        "snippet": candidate["snippet"],
+        "snippet": candidate.get("snippet", ""),
     }
-
 
 @app.get("/health")
 def health():
@@ -340,7 +427,7 @@ def research(body: ResearchRequest):
 
     results = []
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(inspect_site, item, body.service) for item in candidates[:body.quantity * 2]]
+        futures = [pool.submit(inspect_site, item, body.service, body.niche) for item in candidates[:body.quantity * 2]]
         for future in as_completed(futures):
             try:
                 lead = future.result()
@@ -348,7 +435,7 @@ def research(body: ResearchRequest):
                     results.append(lead)
             except Exception:
                 continue
-    results.sort(key=lambda x: (bool(x["email"]), x["score"]), reverse=True)
+    results.sort(key=lambda x: (x["score"], bool(x["email"])), reverse=True)
     return {
         "results": results[:body.quantity],
         "searched": len(candidates),
