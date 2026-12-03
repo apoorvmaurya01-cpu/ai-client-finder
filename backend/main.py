@@ -1,3 +1,4 @@
+import os
 import re
 import base64
 import xml.etree.ElementTree as ET
@@ -380,7 +381,12 @@ def inspect_site(candidate, service, niche):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "engine": "public-web-research", "version": "1.0.0"}
+    return {
+        "ok": True,
+        "engine": "public-web-research",
+        "version": "1.1.0",
+        "build_commit": os.getenv("RENDER_GIT_COMMIT", "unknown"),
+    }
 
 
 @app.get("/diagnostics/search")
