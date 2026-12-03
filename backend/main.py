@@ -809,12 +809,10 @@ def build_search_queries(body):
             f'"{body.niche}" "{city}" "{country}" official website contact'
             for city in locations
         ]
-        # Add the requested service to each city query without overloading the
-        # free host with a large number of sequential searches.
-        return [
-            f'{query} {service_terms.get(body.service, "official business website")}'
-            for query in queries
-        ]
+        # Discover the requested type of business first. The freelancer's
+        # service is evaluated on the official site after discovery; adding it
+        # here can bias search results toward unrelated service providers.
+        return queries
 
     base = f'"{body.niche}" "{body.location}"'
     return [
