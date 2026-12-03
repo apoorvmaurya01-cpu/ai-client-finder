@@ -124,7 +124,7 @@ def search_web(query, limit=12):
             # as a first-class result format rather than discarding valid leads.
             if "xml" in ctype or "rss" in ctype or response.text.lstrip().startswith(("<?xml", "<rss", "<feed")):
                 try:
-                    root = ET.fromstring(response.content)
+                    root = ET.fromstring(response.text)
                     for result in root.findall(".//item"):
                         title = (result.findtext("title") or "").strip()
                         raw_url = (result.findtext("link") or "").strip()
