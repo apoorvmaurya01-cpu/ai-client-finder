@@ -121,6 +121,14 @@ class ResearchQualityTests(unittest.TestCase):
         with patch.object(main, "get", return_value="<html><title>Restaurant directory</title><body>Restaurants</body></html>"):
             self.assertIsNone(main.inspect_site(candidate, "Video Editing", "restaurants"))
 
+    def test_publisher_domains_are_not_returned_as_business_leads(self):
+        candidate = {
+            "name": "Off Alley restaurant review",
+            "url": "https://www.seattletimes.com/life/food-drink/restaurant-review/",
+            "snippet": "Restaurant review and dining guide",
+        }
+        self.assertIsNone(main.inspect_site(candidate, "Video Editing", "restaurants"))
+
     def test_unrelated_site_is_rejected(self):
         candidate = {
             "name": "Local Plumbing",
@@ -166,11 +174,12 @@ class ResearchQualityTests(unittest.TestCase):
             "url": "https://cafe.test/",
             "snippet": "Cafe and restaurant",
         }
-        html = "<html><head><title>Corner Cafe</title></head><body>Independent cafe serving breakfast and lunch.<a href=\"/menu\">Menu</a></body></html>"
+        html = "<html><head><title>Corner Cafe</title></head><body>Independent cafe serving breakfast and lunch.<a href=\"/menu\">Menu</a><a href=\"mailto:abc@sentry-next.wixpress.com\">Email</a></body></html>"
         with patch.object(main, "get", return_value=html):
             lead = main.inspect_site(candidate, "Video Editing", "restaurants")
         self.assertIsNotNone(lead)
         self.assertEqual(lead["score"], 50)
+        self.assertEqual(lead["email"], "")
         self.assertTrue(any("does not confirm" not in item.lower() for item in lead["evidence"]))
 
 
