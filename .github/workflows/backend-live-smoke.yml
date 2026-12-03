@@ -71,7 +71,7 @@ jobs:
         run: |
           set -e
           URL="https://apoorv-client-finder-engine.onrender.com"
-          curl -fsS --max-time 150 "$URL/diagnostics/search?q=dentists%20Delhi%20India%20official%20website%20contact&limit=5&market=IN" -o /tmp/india-diagnostics.json
+          curl -fsS --max-time 150 "$URL/diagnostics/search?q=restaurants%20Delhi%20India%20official%20website%20contact&limit=5&market=IN" -o /tmp/india-diagnostics.json
           python - <<'PY'
           import json
           data = json.load(open("/tmp/india-diagnostics.json", encoding="utf-8"))
@@ -83,7 +83,7 @@ jobs:
           for result in data.get("results", []):
               print("INDIA RAW CANDIDATE:", result.get("name"), result.get("url"))
           PY
-      - name: Test a second niche in the Indian market
+      - name: Test Indian-market restaurant discovery
         shell: bash
         run: |
           set -e
@@ -91,19 +91,19 @@ jobs:
           CODE=$(curl -sS --max-time 360 -o /tmp/india-research.json -w "%{http_code}" \
             -H "Content-Type: application/json" \
             -X POST "$URL/research" \
-            -d '{"niche":"dentists","location":"India","service":"Graphic Design","quantity":5}' || true)
-          echo "India dental search HTTP status: $CODE"
+            -d '{"niche":"restaurants","location":"India","service":"Graphic Design","quantity":5}' || true)
+          echo "India restaurant search HTTP status: $CODE"
           cat /tmp/india-research.json
-          test "$CODE" = "200" || { echo "India dental prospect search failed."; exit 1; }
+          test "$CODE" = "200" || { echo "India restaurant prospect search failed."; exit 1; }
           python - <<'PY'
           import json
           data = json.load(open("/tmp/india-research.json", encoding="utf-8"))
           results = data.get("results", [])
-          assert results, "The Indian dental search returned no verified prospects."
+          assert results, "The Indian restaurant search returned no verified prospects."
           for lead in results:
               assert any("requested location" in item.lower() for item in lead.get("evidence", [])), f"Location not verified for {lead.get('domain')}"
               assert any("requested niche" in item.lower() for item in lead.get("evidence", [])), f"Niche not verified for {lead.get('domain')}"
-          print(f"PASS: {len(results)} Indian dental prospects returned; {data.get('inspected')} sites inspected.")
+          print(f"PASS: {len(results)} Indian restaurant prospects returned; {data.get('inspected')} sites inspected.")
           PY
       - name: Run a real live prospect search
         shell: bash
