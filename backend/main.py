@@ -395,8 +395,12 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
     encoded = requests.utils.quote(q)
     sources = [
         ("bing_rss", "https://www.bing.com/search?format=rss&q=" + encoded),
-        ("brave", "https://search.brave.com/search?q=" + encoded),
         ("bing", "https://www.bing.com/search?q=" + encoded),
+        ("brave", "https://search.brave.com/search?q=" + encoded),
+        ("duckduckgo", "https://html.duckduckgo.com/html/?q=" + encoded),
+        ("ecosia", "https://www.ecosia.org/search?q=" + encoded),
+        ("mojeek", "https://www.mojeek.com/search?q=" + encoded),
+        ("qwant", "https://www.qwant.com/?q=" + encoded + "&t=web"),
     ]
     checks = []
     for name, url in sources:
@@ -448,7 +452,7 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
                     and urlparse(a.get("href", "")).netloc)
             ])
             samples, sample_hosts = [], set()
-            search_hosts = ("google.com", "bing.com", "yahoo.com", "mojeek.com", "duckduckgo.com")
+            search_hosts = ("google.com", "bing.com", "yahoo.com", "mojeek.com", "duckduckgo.com", "qwant.com", "ecosia.org")
             for anchor in anchors:
                 target = unwrap(anchor.get("href", ""))
                 parsed = urlparse(target)
