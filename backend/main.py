@@ -389,6 +389,8 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
     q = q[:240]
     encoded = requests.utils.quote(q)
     sources = [
+        ("bing_rss", "https://www.bing.com/search?format=rss&q=" + encoded),
+        ("brave", "https://search.brave.com/search?q=" + encoded),
         ("bing", "https://www.bing.com/search?q=" + encoded),
     ]
     checks = []
@@ -410,6 +412,22 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
             item["http_status"] = response.status_code
             item["content_type"] = response.headers.get("content-type", "")
             item["bytes"] = len(response.content)
+            if name == "bing_rss":
+                try:
+                    root = ET.fromstring(response.text)
+                    samples = []
+                    for result in root.findall(".//item"):
+                        result_title = (result.findtext("title") or "").strip()
+                        result_url = (result.findtext("link") or "").strip()
+                        if result_title and result_url:
+                            samples.append({"name": result_title[:160], "url": result_url})
+                    item["candidate_samples"] = samples[:10]
+                    item["candidate_links"] = len(samples)
+                    item["page_title"] = "Bing RSS"
+                except ET.ParseError as exc:
+                    item["error"] = f"Invalid RSS XML: {exc}"
+                checks.append(item)
+                continue
             soup = BeautifulSoup(response.text, "html.parser")
             title = soup.title.get_text(" ", strip=True) if soup.title else ""
             item["page_title"] = title[:140]
