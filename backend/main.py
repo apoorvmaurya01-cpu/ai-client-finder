@@ -408,7 +408,11 @@ def inspect_site(candidate, service, niche, diagnostics=None):
     emails = sorted({
         e.strip(" .,:;<>") for e in emails
         if re.fullmatch(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", e, re.I)
-        and not any(x in e.lower() for x in ("example.com", "wix.com", "wixpress.com", "sentry", "domain.com", "noreply", "no-reply"))
+        and not any(x in e.lower() for x in (
+            "example.com", "example@", "mysite.com", "test@", "sample@",
+            "yourname@", "yourdomain", "wix.com", "wixpress.com", "sentry",
+            "domain.com", "noreply", "no-reply", "email.com",
+        ))
     })
 
     score = 25
