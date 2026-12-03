@@ -1,4 +1,5 @@
 import re
+import base64
 import time
 from urllib.parse import urljoin, urlparse, parse_qs, unquote
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -56,6 +57,22 @@ def unwrap(url):
         target = params.get("u", [""])[0]
         if target.startswith("http"):
             return unquote(target)
+    # Bing wraps organic destinations in /ck/a?u=a1<base64-url>.
+    if p.netloc.endswith("bing.com") and p.path.startswith("/ck/a"):
+        wrapped = params.get("u", [""])[0]
+        if wrapped.startswith("a1"):
+            encoded = wrapped[2:]
+            try:
+                encoded += "=" * (-len(encoded) % 4)
+                decoded = base64.urlsafe_b64decode(encoded).decode("utf-8", "ignore")
+                if decoded.startswith(("http://", "https://")):
+                    return decoded
+            except Exception:
+                pass
+        for key in ("url", "r"):
+            target = params.get(key, [""])[0]
+            if target.startswith(("http://", "https://")):
+                return unquote(target)
     return url
 
 
