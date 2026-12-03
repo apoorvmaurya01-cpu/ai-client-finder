@@ -5,7 +5,7 @@ export function understandPrompt(raw) {
 
   let service = "Video Editing";
   if (/\bseo\b/.test(lower)) service = "SEO";
-  else if (/social media management|social media marketing|social media|manage(?:ment)?\\s+(?:their\\s+)?(?:instagram|facebook|social)/.test(lower)) service = "Social Media Management";
+  else if (/social media management|social media marketing|social media|manage(?:ment)?\s+(?:their\s+)?(?:instagram|facebook|social)/.test(lower)) service = "Social Media Management";
   else if (/graphic design|logo|branding|menu design|poster/.test(lower)) service = "Graphic Design";
   else if (/web development|web design|build a website|website development|website design|need (?:a )?website|create (?:a )?website|landing page/.test(lower)) service = "Web Development";
   else if (/video editing|reels|short[- ]form video|video content|youtube shorts|tiktok videos/.test(lower)) service = "Video Editing";
@@ -28,6 +28,7 @@ export function understandPrompt(raw) {
   else if (/\b(delhi|new delhi)\b/.test(lower)) location = "Delhi, India";
   else if (/\b(india|indian)\b/.test(lower)) location = "India";
   else if (/\b(worldwide|global|international)\b/.test(lower)) location = "Worldwide";
+  else if (/\b(nearby|my area)\b/.test(lower)) location = "Lucknow, India";
 
   let cleaned = text.replace(/^\s*(please\s+)?(find|search|discover|look for|get me|find me)\s+/i, "");
   cleaned = cleaned.replace(/\b\d{1,2}\b/g, " ").trim();
