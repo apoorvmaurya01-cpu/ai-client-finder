@@ -393,7 +393,88 @@ def niche_evidence(niche, content):
     return bool(hits), hits[:4]
 
 
-def inspect_site(candidate, service, niche, diagnostics=None):
+COUNTRY_LOCATION_HINTS = {
+    "united states": (
+        "united states", "usa", "seattle", "new york", "nyc", "los angeles",
+        "chicago", "austin", "miami", "san francisco", "boston", "atlanta",
+        "dallas", "houston", "portland", "denver", "nashville", "san diego",
+        "phoenix", "orlando", "philadelphia", "detroit", "minneapolis",
+        "tampa", "charlotte", "new orleans", "cleveland", "columbus",
+        "pittsburgh", "indianapolis", "baltimore", "salt lake city",
+        "san antonio", "sacramento", "san jose", "california", "texas",
+        "florida", "washington", "illinois", "massachusetts", "georgia",
+        "colorado", "oregon", "arizona", "new jersey", "north carolina",
+        "south carolina", "virginia", "ohio", "michigan", "nevada",
+    ),
+    "usa": (
+        "united states", "usa", "seattle", "new york", "nyc", "los angeles",
+        "chicago", "austin", "miami", "san francisco", "boston", "atlanta",
+        "dallas", "houston", "portland", "denver", "nashville", "san diego",
+        "phoenix", "orlando", "philadelphia", "california", "texas", "florida",
+    ),
+    "india": (
+        "india", "delhi", "new delhi", "mumbai", "bombay", "bengaluru",
+        "bangalore", "hyderabad", "pune", "chennai", "madras", "lucknow",
+        "kolkata", "calcutta", "ahmedabad", "jaipur", "surat", "indore",
+        "bhopal", "nagpur", "kochi", "coimbatore", "chandigarh", "noida",
+        "gurgaon", "gurugram", "mysuru", "mysore", "mangalore", "patna",
+        "ranchi", "dehradun", "uttar pradesh", "maharashtra", "karnataka",
+        "telangana", "tamil nadu", "west bengal", "rajasthan", "gujarat",
+    ),
+    "united kingdom": (
+        "united kingdom", "uk", "england", "scotland", "wales",
+        "northern ireland", "london", "manchester", "birmingham", "liverpool",
+        "leeds", "bristol", "glasgow", "edinburgh", "cardiff", "belfast",
+        "sheffield", "nottingham", "leicester", "oxford", "cambridge",
+        "newcastle", "brighton",
+    ),
+    "uk": (
+        "united kingdom", "uk", "england", "scotland", "wales",
+        "london", "manchester", "birmingham", "liverpool", "leeds",
+        "bristol", "glasgow", "edinburgh", "cardiff", "belfast",
+    ),
+    "canada": (
+        "canada", "toronto", "vancouver", "montreal", "calgary", "ottawa",
+        "edmonton", "winnipeg", "quebec city", "halifax", "victoria",
+    ),
+    "australia": (
+        "australia", "sydney", "melbourne", "brisbane", "perth", "adelaide",
+        "canberra", "gold coast", "hobart",
+    ),
+}
+CITY_LOCATION_ALIASES = {
+    "new york city": ("new york city", "new york", "nyc"),
+    "new york": ("new york", "nyc"),
+    "los angeles": ("los angeles",),
+    "bengaluru": ("bengaluru", "bangalore"),
+    "bangalore": ("bangalore", "bengaluru"),
+    "mumbai": ("mumbai", "bombay"),
+    "kolkata": ("kolkata", "calcutta"),
+    "chennai": ("chennai", "madras"),
+    "gurgaon": ("gurgaon", "gurugram"),
+    "gurugram": ("gurugram", "gurgaon"),
+    "delhi ncr": ("delhi", "new delhi", "noida", "gurgaon", "gurugram"),
+}
+
+
+def location_evidence(location, text):
+    raw = (location or "").strip().lower()
+    if not raw or raw in ("anywhere", "worldwide", "global", "any location"):
+        return True, ["No location restriction"]
+    normalized = raw.replace("united states of america", "united states")
+    if normalized in COUNTRY_LOCATION_HINTS:
+        terms = COUNTRY_LOCATION_HINTS[normalized]
+    else:
+        primary = normalized.split(",")[0].strip()
+        terms = CITY_LOCATION_ALIASES.get(primary, (primary,))
+    hits = [
+        term for term in terms
+        if term and re.search(r"\b" + re.escape(term) + r"\b", text, re.I)
+    ]
+    return bool(hits), hits
+
+
+def inspect_site(candidate, service, niche, diagnostics=None, location=""):
     url = candidate["url"]
 
     def reject(reason):
@@ -418,6 +499,9 @@ def inspect_site(candidate, service, niche, diagnostics=None):
     matches_niche, niche_hits = niche_evidence(niche, lower)
     if not matches_niche:
         return reject("requested_niche_not_confirmed")
+    matches_location, location_hits = location_evidence(location, lower)
+    if not matches_location:
+        return reject("requested_location_not_confirmed")
 
     emails = set(EMAIL_RE.findall(html))
     for a in soup.select('a[href^="mailto:"]'):
@@ -447,6 +531,8 @@ def inspect_site(candidate, service, niche, diagnostics=None):
 
     score = 25
     evidence = [f"Website content matches the requested niche ({', '.join(niche_hits)})." if niche_hits else "Website content matches the requested niche."]
+    if location_hits and location_hits[0] != "No location restriction":
+        evidence.append(f"Public page confirms the requested location ({', '.join(location_hits[:3])}).")
     score += 25
     if emails:
         score += 12
@@ -721,7 +807,7 @@ def research(body: ResearchRequest):
     inspect_candidates = candidates[:min(body.quantity + 3, 8)]
     with ThreadPoolExecutor(max_workers=8) as pool:
         future_items = {
-            pool.submit(inspect_site, item, body.service, body.niche, inspection_diagnostics): item
+            pool.submit(inspect_site, item, body.service, body.niche, inspection_diagnostics, body.location): item
             for item in inspect_candidates
         }
         for future in as_completed(future_items):
