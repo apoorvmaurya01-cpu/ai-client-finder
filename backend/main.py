@@ -88,7 +88,7 @@ def search_web(query, limit=12):
     blocked = (
         "duckduckgo.com", "bing.com", "microsoft.com", "google.com",
         "yahoo.com", "mojeek.com", "qwant.com", "ecosia.org",
-        "wikipedia.org", "startpage.com", "swisscows.com", "marginalia.nu", "ask.com", "aol.com", "yelp.com",
+        "wikipedia.org", "startpage.com", "swisscows.com", "marginalia.nu", "ask.com", "aol.com", "eater.com", "resy.com", "the50.com", "yelp.com",
         "yellowpages.com", "tripadvisor.com", "opentable.com",
         "restaurantji.com", "hungryhuy.com", "ubereats.com",
         "doordash.com", "grubhub.com", "mapquest.com",
@@ -103,7 +103,7 @@ def search_web(query, limit=12):
     directory_title_terms = (
         "best restaurants", "best dentists", "best gyms", "top 10",
         "near me", "directory", "business listings", "list of",
-        "restaurant bookings", "worlds best restaurants",
+        "restaurant bookings", "worlds best restaurants", "world's best restaurants", "world's 50 best restaurants",
     )
 
     sources = [
