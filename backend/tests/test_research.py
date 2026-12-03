@@ -77,6 +77,19 @@ class ResearchQualityTests(unittest.TestCase):
             "https://cafe-one.example/", "https://bistro-two.example/"
         })
 
+    def test_search_filters_unrelated_rss_results_by_requested_niche(self):
+        class Response:
+            status_code = 200
+            headers = {"content-type": "application/rss+xml"}
+            text = """<rss><channel>
+                <item><title>Cafe One</title><link>https://cafe-one.example/</link><description>Independent cafe</description></item>
+                <item><title>Sunrise Today</title><link>https://sunrisetoday.example/</link><description>Sunrise and sunset calculator</description></item>
+            </channel></rss>"""
+
+        with patch.object(main.requests, "get", return_value=Response()):
+            found = main.search_web("restaurants in India", limit=2, market="IN", niche="restaurants")
+        self.assertEqual([item["url"] for item in found], ["https://cafe-one.example/"])
+
     def test_search_keeps_known_directory_pages_for_business_expansion(self):
         class Response:
             status_code = 200
