@@ -12,7 +12,7 @@ export function understandPrompt(raw) {
 
   else if (/animation|motion graphics|3d animation|animated videos/.test(lower)) service = "Animation";
   else if (/copywriting|content writing|blog writing|website copy|product descriptions/.test(lower)) service = "Copywriting";
-  else if (/ui\\s*\\/?\\s*ux|user interface|user experience/.test(lower)) service = "UI/UX Design";
+  else if (/ui\s*\/?\s*ux|user interface|user experience/.test(lower)) service = "UI/UX Design";
   else if (/email marketing|email campaigns|newsletter marketing/.test(lower)) service = "Email Marketing";
   else if (/paid ads|google ads|facebook ads|meta ads|ppc|paid advertising/.test(lower)) service = "Paid Advertising";
   else if (/virtual assistant|administrative support|admin assistance/.test(lower)) service = "Virtual Assistance";
