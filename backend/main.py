@@ -676,17 +676,19 @@ def health():
 
 
 @app.get("/diagnostics/search")
-def diagnostics_search(q: str = "restaurants United States Instagram reels", limit: int = 5):
+def diagnostics_search(q: str = "restaurants United States Instagram reels", limit: int = 5, market: str = "US"):
     """Show exactly what each public HTML search source returns from Render."""
     q = q[:240]
     encoded = requests.utils.quote(q)
+    market = (market or "US").upper()
+    market_suffix = "&cc=" + market + "&setlang=en-" + market
     sources = [
-        ("bing_rss", "https://www.bing.com/search?format=rss&q=" + encoded),
-        ("bing", "https://www.bing.com/search?q=" + encoded),
+        ("bing_rss", "https://www.bing.com/search?format=rss&q=" + encoded + market_suffix),
+        ("bing", "https://www.bing.com/search?q=" + encoded + market_suffix),
         ("brave", "https://search.brave.com/search?q=" + encoded),
-        ("qwant", "https://www.qwant.com/?q=" + encoded + "&t=web"),
-        ("startpage", "https://www.startpage.com/sp/search?query=" + encoded),
-        ("swisscows", "https://swisscows.com/en/web?query=" + encoded),
+        ("qwant", "https://www.qwant.com/?q=" + encoded + "&t=web&locale=en_" + market),
+        ("startpage", "https://www.startpage.com/sp/search?query=" + encoded + "&language=english"),
+        ("swisscows", "https://swisscows.com/en/web?query=" + encoded + "&region=" + market.lower()),
         ("marginalia", "https://search.marginalia.nu/search?query=" + encoded),
     ]
     checks = []
