@@ -78,6 +78,8 @@ jobs:
           print("India raw result count:", data.get("count"))
           for provider in data.get("provider_checks", []):
               print("INDIA PROVIDER:", provider.get("source"), "HTTP", provider.get("http_status"), "links", provider.get("candidate_links"), "error", provider.get("error"))
+              for sample in provider.get("candidate_samples", []):
+                  print("INDIA PROVIDER SAMPLE:", provider.get("source"), sample.get("name"), sample.get("url"))
           for result in data.get("results", []):
               print("INDIA RAW CANDIDATE:", result.get("name"), result.get("url"))
           PY
