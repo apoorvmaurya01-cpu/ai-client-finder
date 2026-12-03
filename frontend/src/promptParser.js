@@ -5,10 +5,10 @@ export function understandPrompt(raw) {
 
   let service = "Video Editing";
   if (/\bseo\b/.test(lower)) service = "SEO";
-  else if (/social media management|social media marketing|social media|manage(?:ment)?\s+(?:their\s+)?(?:instagram|facebook|social)/.test(lower)) service = "Social Media Management";
+  else if (/video editing|reels|short[- ]form video|video content|youtube shorts|tiktok videos/.test(lower)) service = "Video Editing";
   else if (/graphic design|logo|branding|menu design|poster/.test(lower)) service = "Graphic Design";
   else if (/web development|web design|build a website|website development|website design|need (?:a )?website|create (?:a )?website|landing page/.test(lower)) service = "Web Development";
-  else if (/video editing|reels|short[- ]form video|video content|youtube shorts|tiktok videos/.test(lower)) service = "Video Editing";
+  else if (/social media management|social media marketing|manage(?:ment)?\s+(?:their\s+)?(?:instagram|facebook|social)|(?:improve|manage|help with|grow|handle)\s+(?:their\s+)?(?:social media|instagram|facebook)|social media presence/.test(lower)) service = "Social Media Management";
 
   const locationMatch = lower.match(/\b(?:in|around|near|from)\s+(?:the\s+)?([a-z][a-z\s,.-]{1,45}?)(?=\s+(?:that|who|which|needing|need|with|for|looking|requiring|and|having)\b|[,.;]|$)/i);
   let location = "United States";
