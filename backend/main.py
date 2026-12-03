@@ -358,7 +358,6 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
     q = q[:240]
     encoded = requests.utils.quote(q)
     sources = [
-        ("google", "https://www.google.com/search?q=" + encoded + "&num=10"),
         ("bing", "https://www.bing.com/search?q=" + encoded),
     ]
     checks = []
