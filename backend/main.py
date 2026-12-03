@@ -88,8 +88,9 @@ def search_web(query, limit=12):
     q = requests.utils.quote(query)
     blocked = (
         "duckduckgo.com", "bing.com", "microsoft.com", "google.com",
-        "yahoo.com", "mojeek.com", "qwant.com", "ecosia.org",
-        "wikipedia.org", "startpage.com", "swisscows.com", "marginalia.nu", "ask.com", "aol.com", "eater.com", "resy.com", "the50.com", "yelp.com",
+        "yahoo.com", "mojeek.com", "qwant.com", "qwantjunior.com", "ecosia.org",
+        "marginalia.nu", "marginalia-search.com", "ip2location.com", "welcometothejungle.com",
+        "github.com", "creativecommons.org", "wikipedia.org", "startpage.com", "swisscows.com", "marginalia.nu", "ask.com", "aol.com", "eater.com", "resy.com", "the50.com", "yelp.com",
         "yellowpages.com", "tripadvisor.com", "opentable.com",
         "restaurantji.com", "hungryhuy.com", "ubereats.com",
         "doordash.com", "grubhub.com", "mapquest.com",
@@ -242,7 +243,7 @@ DISCOVERY_DIRECTORY_HOSTS = (
 SOCIAL_OR_SEARCH_HOSTS = (
     "facebook.com", "instagram.com", "linkedin.com", "youtube.com",
     "tiktok.com", "twitter.com", "x.com", "apps.apple.com", "play.google.com",
-    "punchdrink.com", "thrillist.com", "safegraph.com", "google.com", "bing.com", "microsoft.com",
+    "punchdrink.com", "thrillist.com", "safegraph.com", "marginalia.nu", "marginalia-search.com", "qwantjunior.com", "google.com", "bing.com", "microsoft.com",
     "duckduckgo.com", "search.brave.com", "qwant.com", "ecosia.org",
     "startpage.com", "swisscows.com", "mojeek.com", "yahoo.com",
 )
