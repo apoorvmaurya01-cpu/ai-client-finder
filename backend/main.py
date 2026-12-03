@@ -22,8 +22,9 @@ app.add_middleware(
 )
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; ApoorvClientResearch/1.0; +https://apoorvmaurya01-cpu.github.io/ai-client-finder/)",
-    "Accept": "text/html,application/xhtml+xml",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
 }
 EMAIL_RE = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
 SOCIAL_HOSTS = ("instagram.com", "facebook.com", "linkedin.com", "youtube.com", "tiktok.com")
@@ -39,7 +40,7 @@ class ResearchRequest(BaseModel):
 def get(url, timeout=5):
     try:
         r = requests.get(url, headers=HEADERS, timeout=timeout)
-        if r.status_code == 200 and "text/html" in r.headers.get("content-type", ""):
+        if r.status_code == 200 and "html" in r.headers.get("content-type", "").lower():
             return r.text
     except requests.RequestException:
         pass
