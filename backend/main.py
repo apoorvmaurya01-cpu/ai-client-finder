@@ -597,7 +597,8 @@ def inspect_site(candidate, service, niche, diagnostics=None, location=""):
             score += 5
         opportunity = "Audit a few important pages for titles, descriptions, local intent and useful service information; pitch only issues you can demonstrate."
     else:
-        opportunity = "Review the public customer journey and identify one verifiable improvement relevant to the requested service."
+        evidence.append("The business website was checked for the requested service; confirm a specific unmet need before pitching.")
+        opportunity = f"Review the business's public website and channels, then identify one specific, verifiable improvement related to {service.lower()}. Do not assume the business needs the service without evidence."
 
     score = min(95, score)
     domain = parsed_url.netloc.lower().removeprefix("www.")
@@ -734,6 +735,15 @@ def build_search_queries(body):
         "Web Development": '"website" online booking enquiry',
         "Social Media Management": '"Instagram" social media content',
         "SEO": '"local search" website',
+        "Animation": '"animation" OR "motion graphics" video',
+        "Copywriting": '"website copy" OR "content writing" OR blog',
+        "UI/UX Design": '"website design" OR "app interface" user experience',
+        "Email Marketing": '"newsletter" OR "email updates" OR subscribe',
+        "Paid Advertising": '"advertise" OR "promotions" OR "campaign"',
+        "Virtual Assistance": '"contact us" OR "bookings" OR "customer support"',
+        "Photography": '"photo gallery" OR "product photos" OR photography',
+        "Translation": '"language" OR "multilingual" OR translation',
+        "Data Entry": '"products" OR "catalog" OR "inventory"',
     }
     broad_locations = {
         "united states": ["New York City", "Los Angeles", "Chicago"],
