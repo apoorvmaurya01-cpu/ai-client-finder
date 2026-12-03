@@ -6,6 +6,9 @@ on:
       - "backend/**"
       - ".github/workflows/backend-live-smoke.yml"
   workflow_dispatch:
+concurrency:
+  group: backend-live-smoke
+  cancel-in-progress: true
 jobs:
   live-smoke:
     runs-on: ubuntu-latest
