@@ -97,6 +97,8 @@ def search_web(query, limit=12):
         "merchantcircle.com", "superpages.com",
     )
     sources = [
+        # Bing RSS is often more stable and easier to parse than changing HTML.
+        ("bing_rss", "https://www.bing.com/search?format=rss&q=" + q),
         ("bing", "https://www.bing.com/search?q=" + q),
         ("brave", "https://search.brave.com/search?q=" + q),
     ]
@@ -110,7 +112,7 @@ def search_web(query, limit=12):
                 headers={
                     **HEADERS,
                     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-                    "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+                    "Accept": "application/rss+xml,application/xml,text/html,application/xhtml+xml,*/*;q=0.8",
                     "Accept-Language": "en-US,en;q=0.9",
                 },
                 timeout=(3.5, 5),
