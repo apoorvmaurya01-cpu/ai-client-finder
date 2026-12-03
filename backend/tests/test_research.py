@@ -82,6 +82,24 @@ class ResearchQualityTests(unittest.TestCase):
             "https://cafe-rss.example/", "https://brave-cafe.example/", "https://bistro-two.example/"
         })
 
+    def test_directory_discovery_extracts_official_business_sites(self):
+        source = {
+            "name": "The 38 Best Restaurants in Chicago",
+            "url": "https://www.eater.com/maps/chicago-restaurants",
+            "snippet": "Restaurant guide",
+        }
+        page = """<html><body>
+          <article><h2>Cafe North</h2><a href="https://cafe-north.example/">Website</a><p>Independent cafe</p></article>
+          <article><h2>Bistro West</h2><a href="https://bistro-west.example/">Official Website</a><p>Local bistro</p></article>
+          <a href="https://instagram.com/cafenorth">Instagram</a>
+        </body></html>"""
+        with patch.object(main, "get", return_value=page):
+            found = main.expand_directory_page(source, "restaurants")
+        self.assertEqual({item["url"] for item in found}, {
+            "https://cafe-north.example/", "https://bistro-west.example/"
+        })
+        self.assertTrue(all(item["name"] in {"Cafe North", "Bistro West"} for item in found))
+
     def test_directory_results_are_rejected(self):
         candidate = {
             "name": "The Best Restaurants in Town - Directory",
