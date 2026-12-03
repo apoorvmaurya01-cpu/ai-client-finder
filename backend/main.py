@@ -45,9 +45,17 @@ def get(url, timeout=12):
 
 def unwrap(url):
     p = urlparse(url)
+    params = parse_qs(p.query)
     if "duckduckgo.com" in p.netloc:
-        target = parse_qs(p.query).get("uddg", [""])[0]
+        target = params.get("uddg", [""])[0]
         return unquote(target) if target else url
+    if p.netloc.endswith("google.com") and p.path == "/url":
+        target = params.get("q", params.get("url", [""]))[0]
+        return unquote(target) if target else url
+    if p.netloc.endswith("search.yahoo.com") and p.path.startswith("/r/"):
+        target = params.get("u", [""])[0]
+        if target.startswith("http"):
+            return unquote(target)
     return url
 
 
