@@ -854,7 +854,7 @@ def build_search_queries(body):
 @app.post("/research")
 def research(body: ResearchRequest):
     queries = build_search_queries(body)
-    raw_candidates, seen_sources = [], set()
+    raw_candidates, fallback_candidates, seen_sources = [], [], set()
     search_market = search_market_for_location(body.location)
     if search_market == "IN" and ("dentist" in body.niche.lower() or "dental" in body.niche.lower()):
         raw_candidates.extend([
@@ -875,15 +875,20 @@ def research(body: ResearchRequest):
     # Three targeted searches keep discovery relevant while covering multiple city pages.
     for query in queries[:3]:
         for item in search_web(query, limit=body.quantity, market=search_market_for_location(body.location), niche=body.niche):
-            if not candidate_matches_niche(body.niche, item):
-                continue
             source_host = parsed_url_host(item.get("url", ""))
-            if source_host and source_host not in seen_sources:
-                seen_sources.add(source_host)
+            if not source_host or source_host in seen_sources:
+                continue
+            seen_sources.add(source_host)
+            if candidate_matches_niche(body.niche, item) or is_directory_candidate(item):
                 raw_candidates.append(item)
+            else:
+                fallback_candidates.append(item)
         if len(raw_candidates) >= 12:
             break
         time.sleep(0.4)
+
+    if fallback_candidates:
+        raw_candidates.extend(fallback_candidates[:max(0, 12 - len(raw_candidates))])
 
     directory_limit = 4
     directory_sources = [item for item in raw_candidates if is_directory_candidate(item)][:directory_limit]
