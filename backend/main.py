@@ -141,7 +141,7 @@ def search_market_for_location(location):
     return "US"
 
 
-def search_web(query, limit=12, market="US"):
+def search_web(query, limit=12, market="US", niche=""):
     """
     Bounded public-HTML search. Providers that are currently rate-limiting or
     timing out are not retried in a long fallback chain. No API keys or paid
@@ -221,6 +221,8 @@ def search_web(query, limit=12, market="US"):
                         is_directory_host = any(host == item or host.endswith("." + item) for item in DISCOVERY_DIRECTORY_HOSTS)
                         if any(term in title.lower() for term in directory_title_terms) and not is_directory_host:
                             continue
+                        if niche and not niche_evidence(niche, title + " " + description)[0] and not is_directory_host:
+                            continue
                         if host == parsed_url_host(search_url) or (any(x in host for x in blocked) and not is_directory_host):
                             continue
                         if not any(x["url"] == target for x in found):
@@ -264,10 +266,13 @@ def search_web(query, limit=12, market="US"):
                     continue
                 parent = anchor.find_parent(["li", "div", "article", "tr"]) or anchor.parent
                 snippet_node = parent.select_one("p, .result__snippet, .b_caption") if parent else None
+                snippet = snippet_node.get_text(" ", strip=True)[:500] if snippet_node else ""
+                if niche and not niche_evidence(niche, title + " " + snippet)[0] and not is_directory_host:
+                    continue
                 found.append({
                     "name": title[:220],
                     "url": target,
-                    "snippet": snippet_node.get_text(" ", strip=True)[:500] if snippet_node else "",
+                    "snippet": snippet,
                 })
                 if len(found) >= provider_limit:
                     break
@@ -825,7 +830,7 @@ def research(body: ResearchRequest):
     raw_candidates, seen_sources = [], set()
     # Two targeted searches keep the free-host request inside the proxy timeout.
     for query in queries[:3]:
-        for item in search_web(query, limit=body.quantity, market=search_market_for_location(body.location)):
+        for item in search_web(query, limit=body.quantity, market=search_market_for_location(body.location), niche=body.niche):
             if not candidate_matches_niche(body.niche, item):
                 continue
             source_host = parsed_url_host(item.get("url", ""))
