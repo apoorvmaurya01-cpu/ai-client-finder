@@ -172,7 +172,7 @@ class ResearchQualityTests(unittest.TestCase):
         candidate = {
             "name": "Cafe Home",
             "url": "https://cafe.test/",
-            "snippet": "Cafe and restaurant",
+            "snippet": "WRONG DIRECTORY CONTEXT - unrelated business",
         }
         html = "<html><head><title>Corner Cafe</title></head><body>Independent cafe serving breakfast and lunch.<a href=\"/menu\">Menu</a><a href=\"mailto:abc@sentry-next.wixpress.com\">Email</a></body></html>"
         with patch.object(main, "get", return_value=html):
@@ -180,6 +180,8 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertIsNotNone(lead)
         self.assertEqual(lead["score"], 50)
         self.assertEqual(lead["email"], "")
+        self.assertNotIn("WRONG DIRECTORY CONTEXT", lead["snippet"])
+        self.assertIn("Independent cafe", lead["snippet"])
         self.assertTrue(any("does not confirm" not in item.lower() for item in lead["evidence"]))
 
 
