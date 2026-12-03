@@ -312,18 +312,18 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
 @app.post("/research")
 def research(body: ResearchRequest):
     service_terms = {
-        "Video Editing": "restaurant official website video marketing Instagram",
-        "Graphic Design": "restaurant official website menu design branding",
-        "Web Development": "restaurant official website",
-        "Social Media Management": "restaurant business Instagram social media",
-        "SEO": "restaurant official website local search",
+        "Video Editing": "official website video content Instagram reels YouTube",
+        "Graphic Design": "official website branding visual identity promotional design",
+        "Web Development": "official website contact about",
+        "Social Media Management": "official website social media content",
+        "SEO": "official website local search business",
     }
     base = f"{body.niche} {body.location}"
     queries = [
         f"{base} official website contact",
         f"{base} business website about us",
         f"{base} {service_terms.get(body.service, 'official business website')}",
-        f"{base} independent local business website",
+        f"{base} independent business website contact",
     ]
     candidates, seen = [], set()
     for query in queries:
