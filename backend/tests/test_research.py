@@ -174,7 +174,7 @@ class ResearchQualityTests(unittest.TestCase):
             "url": "https://cafe.test/",
             "snippet": "WRONG DIRECTORY CONTEXT - unrelated business",
         }
-        html = "<html><head><title>Corner Cafe</title></head><body>Independent cafe serving breakfast and lunch.<a href=\"/menu\">Menu</a><a href=\"mailto:abc@sentry-next.wixpress.com\">Email</a><a href=\\"mailto:example@mysite.com\\">Example</a></body></html>"
+        html = "<html><head><title>Corner Cafe</title></head><body>Independent cafe serving breakfast and lunch.<a href=\"/menu\">Menu</a><a href=\"mailto:abc@sentry-next.wixpress.com\">Email</a><a href=\"mailto:example@mysite.com\">Example</a></body></html>"
         with patch.object(main, "get", return_value=html):
             lead = main.inspect_site(candidate, "Video Editing", "restaurants")
         self.assertIsNotNone(lead)
