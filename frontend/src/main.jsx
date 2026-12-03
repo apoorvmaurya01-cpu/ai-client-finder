@@ -86,17 +86,39 @@ function App() {
     e?.preventDefault();
     if (!prompt.trim()) { setStatus("Describe the type of clients you want to find."); return; }
     setBusy(true); setStatus("Waking up the research engine and searching public business pages…"); setResults([]);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 55000);
     try {
       const response = await fetch(BACKEND + "/research", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed)
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed),
+        signal: controller.signal
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || data.error || "Research failed. Please try again.");
+      const raw = await response.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch { /* Render/proxy errors can be HTML, not JSON. */ }
+      if (!response.ok) {
+        if ([502, 503, 504].includes(response.status)) {
+          throw new Error("The free research server or a public search source is temporarily busy (HTTP " + response.status + "). Wait 20–30 seconds and try again. Your saved leads are safe.");
+        }
+        if (response.status === 429) throw new Error("Too many searches were sent too quickly. Wait a minute, then try again.");
+        throw new Error(data.detail || data.error || ("Research failed (HTTP " + response.status + "). Please try again."));
+      }
       setResults(data.results || []);
       setStatus((data.results || []).length ? `Checked ${data.inspected} public websites. Found ${data.results.length} prospects. ${data.notice || ""}` : "No suitable public prospects found. Try another niche or location.");
     } catch (err) {
-      setStatus(err.message.includes("Failed to fetch") ? "The research backend is not deployed yet. Deploy the Render service from this repository first." : err.message);
-    } finally { setBusy(false); }
+      if (err.name === "AbortError") {
+        setStatus("This search took too long and was stopped. Try a smaller niche or a more specific location. Your saved leads are safe.");
+      } else if (err.message.includes("Failed to fetch")) {
+        setStatus("Could not connect to the research server. It may be waking up or temporarily unavailable. Wait 20–30 seconds and try again. Your saved leads are safe.");
+      } else {
+        setStatus(err.message || "Research failed. Please try again.");
+      }
+    } finally {
+      window.clearTimeout(timeout);
+      setBusy(false);
+    }
   }
   function saveLead(lead) {
     if (saved.some(x => x.domain === lead.domain)) { setStatus("This business is already saved."); return; }
