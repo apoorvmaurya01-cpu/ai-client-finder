@@ -19,7 +19,7 @@ jobs:
         run: |
           set -e
           URL="https://apoorv-client-finder-engine.onrender.com"
-          EXPECTED=$(git log -1 --format=%H -- backend)
+          EXPECTED=$(git log -1 --format=%H -- backend/main.py)
           echo "Waiting for Render to include latest backend commit $EXPECTED"
           for attempt in $(seq 1 40); do
             CODE=$(curl -sS --max-time 20 -o /tmp/health.json -w "%{http_code}" "$URL/health" || true)
