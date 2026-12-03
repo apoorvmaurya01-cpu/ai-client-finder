@@ -32,7 +32,7 @@ jobs:
         run: |
           set -e
           URL="https://apoorv-client-finder-engine.onrender.com"
-          curl -fsS --max-time 150 "$URL/diagnostics/search?q=restaurants%20United%20States%20official%20website%20contact&limit=5" -o /tmp/diagnostics.json
+          curl -fsS --max-time 150 "$URL/diagnostics/search?q=restaurants%20in%20New%20York%20City%20official%20website%20contact&limit=5" -o /tmp/diagnostics.json
           python - <<'PY'
           import json
           data = json.load(open("/tmp/diagnostics.json", encoding="utf-8"))
