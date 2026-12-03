@@ -17,6 +17,23 @@ class ResearchQualityTests(unittest.TestCase):
         matched, _ = main.niche_evidence("restaurants", "Professional plumbing and drain repair services")
         self.assertFalse(matched)
 
+    def test_search_combines_google_and_bing_candidates(self):
+        class Response:
+            status_code = 200
+            headers = {"content-type": "text/html"}
+            def __init__(self, text):
+                self.text = text
+
+        pages = [
+            Response('<div class="MjjYud"><a href="https://cafe-one.example/"><h3>Cafe One</h3></a></div>'),
+            Response('<li class="b_algo"><h2><a href="https://bistro-two.example/">Bistro Two</a></h2></li>'),
+        ]
+        with patch.object(main.requests, "get", side_effect=pages):
+            found = main.search_web("restaurants in London", limit=5)
+        self.assertEqual({item["url"] for item in found}, {
+            "https://cafe-one.example/", "https://bistro-two.example/"
+        })
+
     def test_directory_results_are_rejected(self):
         candidate = {
             "name": "The Best Restaurants in Town - Directory",
