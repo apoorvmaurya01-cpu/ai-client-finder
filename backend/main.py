@@ -845,6 +845,14 @@ def research(body: ResearchRequest):
             {"name": "Dentists in Delhi - Lybrate", "url": "https://www.lybrate.com/delhi/dentist", "snippet": "Dentists and dental clinics in Delhi, India"},
         ])
         seen_sources.update(parsed_url_host(item["url"]) for item in raw_candidates)
+    elif search_market == "IN" and "restaurant" in body.niche.lower():
+        raw_candidates.extend([
+            {"name": "Restaurants in Delhi - Zomato", "url": "https://www.zomato.com/ncr/restaurants", "snippet": "Restaurants in Delhi NCR, India"},
+            {"name": "Restaurants in Mumbai - Justdial", "url": "https://www.justdial.com/Mumbai/Restaurants", "snippet": "Restaurants in Mumbai, India"},
+            {"name": "Restaurants in Bengaluru - Sulekha", "url": "https://www.sulekha.com/restaurants/bangalore", "snippet": "Restaurants in Bengaluru, India"},
+            {"name": "Restaurants in Delhi - Justdial", "url": "https://www.justdial.com/Delhi/Restaurants", "snippet": "Restaurants in Delhi, India"},
+        ])
+        seen_sources.update(parsed_url_host(item["url"]) for item in raw_candidates)
     # Three targeted searches keep discovery relevant while covering multiple city pages.
     for query in queries[:3]:
         for item in search_web(query, limit=body.quantity, market=search_market_for_location(body.location), niche=body.niche):
