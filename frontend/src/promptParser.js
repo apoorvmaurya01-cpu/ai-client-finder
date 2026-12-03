@@ -36,7 +36,7 @@ export function understandPrompt(raw) {
   if (locationPhrase) cleaned = cleaned.slice(0, locationPhrase.index);
   cleaned = cleaned.split(/\b(?:that|who|which|needing|need|looking for|requiring|with|having)\b/i)[0];
   const niche = cleaned
-    .replace(/\b(?:public|listed|email|emails|mail|contact|details|website|websites|instagram|reels|short[- ]form video|video editing|video content|youtube shorts|tiktok videos|graphic design|branding|logo design|web development|website development|social media management|social media marketing|seo|clients|businesses|business|companies|company|please|better|their|a|an|the|for|to|me|find|search|discover)\b/ig, " ")
+    .replace(/\b(?:public|listed|email|emails|mail|contact|details|website|websites|instagram|reels|short[- ]form video|video editing|video content|youtube shorts|tiktok videos|graphic design|branding|logo design|web development|website development|social media management|social media marketing|seo|clients|businesses|business|companies|company|please|better|their|a|an|the|for|to|me|nearby|my area|find|search|discover)\b/ig, " ")
     .replace(/[^\p{L}\p{N}\s&'-]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
