@@ -149,7 +149,7 @@ def search_web(query, limit=12, market="US", niche=""):
     """
     q = requests.utils.quote(query)
     market = (market or "US").upper()
-    market_suffix = "&cc=" + market + "&setlang=en-" + market
+    market_suffix = "&cc=" + market + "&mkt=en-" + market + "&setlang=en"
     blocked = (
         "duckduckgo.com", "bing.com", "microsoft.com", "google.com",
         "yahoo.com", "mojeek.com", "qwant.com", "qwantjunior.com", "ecosia.org",
@@ -811,9 +811,9 @@ def build_search_queries(body):
         niche_key = body.niche.lower()
         if country == "India" and ("dentist" in niche_key or "dental" in niche_key):
             return [
-                f'(site:practo.com OR site:lybrate.com OR site:clinicspots.com) dentist "{locations[0]}" "India"',
-                f'(site:justdial.com OR site:sulekha.com) dentist "{locations[1]}" "India"',
-                f'"dental clinic" "{locations[2]}" "India" official website contact',
+                f'site:practo.com dentist "{locations[0]}" "India"',
+                f'site:justdial.com dentist "{locations[1]}" "India"',
+                f'site:sulekha.com dentist "{locations[2]}" "India"',
             ]
         queries = [
             f'"{body.niche}" "{city}" "{country}" official website contact'
