@@ -80,21 +80,11 @@ def unwrap(url):
 
 def search_web(query, limit=12):
     """
-    Best-effort search of public HTML pages only. No search API, API key,
-    paid proxy, or browser automation is used. Google and Bing are combined
-    so one thin result page cannot prematurely end prospect discovery.
+    Bounded public-HTML search. Providers that are currently rate-limiting or
+    timing out are not retried in a long fallback chain. No API keys or paid
+    search services are used.
     """
     q = requests.utils.quote(query)
-    sources = [
-        ("https://www.bing.com/search?format=rss&q=" + q, "bing_rss"),
-        ("https://search.brave.com/search?q=" + q, "brave"),
-        ("https://www.google.com/search?q=" + q + "&num=20", "google"),
-        ("https://www.bing.com/search?q=" + q, "bing"),
-        ("https://search.yahoo.com/search?p=" + q, "yahoo"),
-        ("https://www.mojeek.com/search?q=" + q, "mojeek"),
-        ("https://html.duckduckgo.com/html/?q=" + q, "ddg"),
-        ("https://lite.duckduckgo.com/lite/?q=" + q, "ddg"),
-    ]
     blocked = (
         "duckduckgo.com", "bing.com", "microsoft.com", "google.com",
         "yahoo.com", "mojeek.com", "wikipedia.org", "yelp.com",
@@ -106,112 +96,78 @@ def search_web(query, limit=12):
         "zomato.com", "justdial.com", "sulekha.com",
         "merchantcircle.com", "superpages.com",
     )
-    selectors = {
-        "bing_rss": [],
-        "brave": ["a[data-testid='result-title']", "a[href]"],
-        "google": ["div.MjjYud a[href]", "a[jsname][href]"],
-        "bing": ["li.b_algo h2 a[href]"],
-        "yahoo": ["div.algo a[href]", "h3 a[href]"],
-        "mojeek": ["ul.results-standard li a.ob[href]", "a.ob[href]"],
-        "ddg": [".result a.result__a[href]", "a.result-link[href]"],
-    }
-    collected, seen_hosts = [], set()
+    sources = [
+        ("bing", "https://www.bing.com/search?q=" + q),
+        ("brave", "https://search.brave.com/search?q=" + q),
+    ]
 
-    def collect_from(search_url, engine):
+    def collect(source):
+        engine, search_url = source
+        found = []
         try:
             response = requests.get(
                 search_url,
                 headers={
                     **HEADERS,
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+                    "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
                     "Accept-Language": "en-US,en;q=0.9",
-                    "Referer": search_url.split("/", 3)[0] + "//" + search_url.split("/", 3)[2] + "/",
                 },
-                timeout=12,
+                timeout=(3.5, 5),
             )
-            content_type = response.headers.get("content-type", "").lower()
-            if response.status_code != 200 or (engine != "bing_rss" and "html" not in content_type):
-                print(f"SEARCH {engine}: HTTP {response.status_code}, type={content_type}")
-                return
-            html = response.text
-        except requests.RequestException as exc:
-            print(f"SEARCH {engine}: {type(exc).__name__}: {exc}")
-            return
-
-        if engine == "bing_rss":
-            try:
-                root = ET.fromstring(html)
-            except ET.ParseError:
-                print("SEARCH bing_rss: invalid XML feed")
-                return
-            added = 0
-            for item in root.findall(".//item"):
-                title = (item.findtext("title") or "").strip()
-                url = (item.findtext("link") or "").strip()
-                snippet = (item.findtext("description") or "").strip()
-                parsed = urlparse(url)
+            ctype = response.headers.get("content-type", "").lower()
+            if response.status_code != 200 or "html" not in ctype:
+                print(f"SEARCH {engine}: HTTP {response.status_code}, type={ctype}")
+                return found
+            soup = BeautifulSoup(response.text, "html.parser")
+            # Search-engine markup changes frequently; inspect all anchors and
+            # keep only external-looking, non-directory destinations.
+            for anchor in soup.select("a[href]"):
+                target = unwrap(anchor.get("href", "").strip())
+                parsed = urlparse(target)
                 host = parsed.netloc.lower().removeprefix("www.")
+                title = anchor.get_text(" ", strip=True)
                 if parsed.scheme not in ("http", "https") or not host or len(title) < 3:
                     continue
-                if any(x in host for x in blocked) or host in seen_hosts:
+                if host == parsed_url_host(search_url):
                     continue
-                seen_hosts.add(host)
-                collected.append({"name": title[:220], "url": url, "snippet": snippet[:500]})
-                added += 1
-                if len(collected) >= limit:
+                if any(x in host for x in blocked):
+                    continue
+                if any(x in (parsed.path + " " + title).lower() for x in
+                       ("/preferences", "/settings", "/privacy", "/help", "sign in", "learn more")):
+                    continue
+                parent = anchor.find_parent(["li", "div", "article", "tr"]) or anchor.parent
+                snippet_node = parent.select_one("p, .result__snippet, .b_caption") if parent else None
+                found.append({
+                    "name": title[:220],
+                    "url": target,
+                    "snippet": snippet_node.get_text(" ", strip=True)[:500] if snippet_node else "",
+                })
+                if len(found) >= limit:
                     break
-            print(f"SEARCH bing_rss: added {added}, total {len(collected)}")
-            return
+            print(f"SEARCH {engine}: HTTP 200, usable candidates={len(found)}")
+        except requests.RequestException as exc:
+            print(f"SEARCH {engine}: {type(exc).__name__}: {str(exc)[:180]}")
+        return found
 
-        soup = BeautifulSoup(html, "html.parser")
-        anchors = []
-        for selector in selectors[engine]:
-            anchors.extend(soup.select(selector))
-        if not anchors:
-            anchors = soup.select("a[href]")
-        added = 0
-        for a in anchors:
-            url = unwrap(a.get("href", ""))
-            parsed = urlparse(url)
-            host = parsed.netloc.lower().removeprefix("www.")
-            if parsed.scheme not in ("http", "https") or not host:
-                continue
-            if any(x in host for x in blocked) or host in seen_hosts:
-                continue
-            title = a.get_text(" ", strip=True)
-            if len(title) < 3:
-                continue
-            if any(x in (parsed.path + " " + title).lower() for x in
-                   ("/preferences", "/settings", "/privacy", "/help", "sign in")):
-                continue
-            seen_hosts.add(host)
-            parent = a.find_parent(["li", "div", "article", "tr"]) or a.parent
-            snippet_node = parent.select_one("p, .result__snippet, .b_caption") if parent else None
-            collected.append({
-                "name": title[:220],
-                "url": url,
-                "snippet": snippet_node.get_text(" ", strip=True)[:500] if snippet_node else "",
-            })
-            added += 1
-            if len(collected) >= limit:
-                break
-        print(f"SEARCH {engine}: HTTP 200, added {added}, total {len(collected)}, bytes={len(html)}")
+    # Run the two currently plausible providers concurrently so one slow
+    # provider cannot consume the whole request budget.
+    collected, seen_hosts = [], set()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(collect, source) for source in sources]
+        for future in as_completed(futures):
+            for item in future.result():
+                host = urlparse(item["url"]).netloc.lower().removeprefix("www.")
+                if host and host not in seen_hosts:
+                    seen_hosts.add(host)
+                    collected.append(item)
+                if len(collected) >= limit:
+                    return collected[:limit]
+    return collected[:limit]
 
-    # Use both major providers before deciding the search was successful.
-    for search_url, engine in sources[:4]:
-        collect_from(search_url, engine)
-        if len(collected) >= limit:
-            return collected[:limit]
-    if collected:
-        return collected[:limit]
 
-    # Only try secondary sources when Google and Bing yielded no usable links.
-    for search_url, engine in sources[2:]:
-        collect_from(search_url, engine)
-        if collected:
-            return collected[:limit]
-    return []
+def parsed_url_host(url):
+    return urlparse(url).netloc.lower().removeprefix("www.")
 
 NICHE_SYNONYMS = {
     "restaurant": ("restaurant", "cafe", "café", "bistro", "eatery", "diner", "grill", "kitchen", "dining", "pizzeria", "trattoria"),
