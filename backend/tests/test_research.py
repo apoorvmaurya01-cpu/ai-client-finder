@@ -199,7 +199,7 @@ class ResearchQualityTests(unittest.TestCase):
 
         with patch.object(main.requests, "get", side_effect=fake_get):
             main.search_web("dentists in India", limit=2, market="IN")
-        self.assertTrue(any("cc=IN" in url and "setlang=en-IN" in url for url in requested_urls))
+        self.assertTrue(any("cc=IN" in url and "mkt=en-IN" in url and "setlang=en" in url for url in requested_urls))
 
     def test_candidate_filter_rejects_search_noise_before_inspection(self):
         self.assertTrue(main.candidate_matches_niche("dentists", {
