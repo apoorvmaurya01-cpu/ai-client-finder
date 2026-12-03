@@ -20,6 +20,26 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertTrue(any("Chicago" in query for query in queries))
         self.assertTrue(all("-directory" in query for query in queries))
 
+    def test_extended_freelance_services_add_relevant_search_terms(self):
+        cases = {
+            "Animation": "motion graphics",
+            "Copywriting": "content writing",
+            "UI/UX Design": "user experience",
+            "Email Marketing": "newsletter",
+            "Paid Advertising": "campaign",
+            "Virtual Assistance": "customer support",
+            "Photography": "photo gallery",
+            "Translation": "multilingual",
+            "Data Entry": "inventory",
+        }
+        for service, expected in cases.items():
+            with self.subTest(service=service):
+                body = main.ResearchRequest(
+                    niche="restaurants", location="London",
+                    service=service, quantity=5
+                )
+                self.assertTrue(any(expected in query for query in main.build_search_queries(body)))
+
     def test_restaurant_synonyms_match(self):
         matched, hits = main.niche_evidence("restaurants", "A family-owned cafe and bistro serving dinner")
         self.assertTrue(matched)
