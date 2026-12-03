@@ -176,6 +176,16 @@ class ResearchQualityTests(unittest.TestCase):
             main.search_web("dentists in India", limit=2, market="IN")
         self.assertTrue(any("cc=IN" in url and "setlang=en-IN" in url for url in requested_urls))
 
+    def test_candidate_filter_rejects_search_noise_before_inspection(self):
+        self.assertTrue(main.candidate_matches_niche("dentists", {
+            "name": "Smile Dental Clinic", "snippet": "Family dentistry in Delhi",
+            "url": "https://smiledental.example/",
+        }))
+        self.assertFalse(main.candidate_matches_niche("dentists", {
+            "name": "Sunrise and Sunset Times", "snippet": "Daily sun times in India",
+            "url": "https://sunrise.example/",
+        }))
+
     def test_location_evidence_handles_country_and_city_aliases(self):
         self.assertTrue(main.location_evidence("United States", "Independent restaurant in Seattle, Washington")[0])
         self.assertTrue(main.location_evidence("India", "Restaurant in Lucknow, Uttar Pradesh")[0])
