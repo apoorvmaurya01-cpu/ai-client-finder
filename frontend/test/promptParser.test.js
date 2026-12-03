@@ -41,6 +41,18 @@ test("recognizes website and SEO requests", () => {
   assert.equal(understandPrompt("Find 8 law firms in India that need SEO").service, "SEO");
 });
 
+test("recognizes additional freelance services from natural-language prompts", () => {
+  assert.equal(understandPrompt("Find 10 restaurants in London for animation and motion graphics").service, "Animation");
+  assert.equal(understandPrompt("Find 10 clinics in India needing copywriting").service, "Copywriting");
+  assert.equal(understandPrompt("Find 10 startups in the US for UI/UX design").service, "UI/UX Design");
+  assert.equal(understandPrompt("Find 10 hotels in Dubai for email marketing").service, "Email Marketing");
+  assert.equal(understandPrompt("Find 10 gyms in Mumbai for Google Ads").service, "Paid Advertising");
+  assert.equal(understandPrompt("Find 10 real estate agencies in Delhi for virtual assistant support").service, "Virtual Assistance");
+  assert.equal(understandPrompt("Find 10 brands in India for product photography").service, "Photography");
+  assert.equal(understandPrompt("Find 10 law firms in London for translation").service, "Translation");
+  assert.equal(understandPrompt("Find 10 ecommerce stores in India for data entry").service, "Data Entry");
+});
+
 test("clamps requested quantity to supported limits", () => {
   assert.equal(understandPrompt("Find 2 restaurants in London").quantity, 5);
   assert.equal(understandPrompt("Find 99 restaurants in London").quantity, 50);
