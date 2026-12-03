@@ -653,11 +653,12 @@ def research(body: ResearchRequest):
     inspection_diagnostics = {}
     inspect_candidates = candidates[:min(body.quantity + 3, 8)]
     with ThreadPoolExecutor(max_workers=8) as pool:
-        futures = [
-            pool.submit(inspect_site, item, body.service, body.niche, inspection_diagnostics)
+        future_items = {
+            pool.submit(inspect_site, item, body.service, body.niche, inspection_diagnostics): item
             for item in inspect_candidates
-        ]
-        for future, item in zip(futures, inspect_candidates):
+        }
+        for future in as_completed(future_items):
+            item = future_items[future]
             try:
                 lead = future.result()
                 if lead:
