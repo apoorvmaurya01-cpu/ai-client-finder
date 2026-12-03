@@ -290,9 +290,9 @@ def expand_directory_page(candidate, niche, limit=20):
             continue
         parent = anchor.find_parent(["article", "li", "section", "div"]) or anchor.parent
         heading = parent.select_one("h1, h2, h3, h4") if parent else None
-        name = heading.get_text(" ", strip=True) if heading else anchor.get_text(" ", strip=True)
         label = anchor.get_text(" ", strip=True).lower()
-        if len(name) < 3 or label in generic_labels:
+        name = heading.get_text(" ", strip=True) if heading else anchor.get_text(" ", strip=True)
+        if len(name) < 3 or (not heading and label in generic_labels):
             continue
         if host in seen:
             continue
