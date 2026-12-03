@@ -57,10 +57,10 @@ class ResearchQualityTests(unittest.TestCase):
             Response('<title>Brave</title><a data-testid="result-title" href="https://brave-cafe.example/">Brave Cafe</a>'),
             Response('<title>Bing</title><li class="b_algo"><h2><a href="https://bistro-two.example/">Bistro Two</a></h2></li>'),
         ]
-        with patch.object(main.requests, "get", side_effect=pages + [pages[1]] * 4):
+        with patch.object(main.requests, "get", side_effect=pages + [pages[1]] * 8):
             data = main.diagnostics_search(q="restaurants in London", limit=5)
         self.assertEqual(data["count"], 3)
-        self.assertEqual(len(data["provider_checks"]), 7)
+        self.assertEqual(len(data["provider_checks"]), 11)
         self.assertEqual({x["url"] for x in data["results"]}, {
             "https://cafe-rss.example/", "https://brave-cafe.example/", "https://bistro-two.example/"
         })
