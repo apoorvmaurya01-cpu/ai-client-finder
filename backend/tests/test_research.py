@@ -8,6 +8,17 @@ import main
 
 
 class ResearchQualityTests(unittest.TestCase):
+    def test_indian_dentist_search_targets_local_clinic_directories(self):
+        body = main.ResearchRequest(
+            niche="dentists", location="India",
+            service="Graphic Design", quantity=5
+        )
+        queries = main.build_search_queries(body)
+        self.assertEqual(len(queries), 3)
+        self.assertIn("site:practo.com", queries[0])
+        self.assertIn("site:justdial.com", queries[1])
+        self.assertIn("dental clinic", queries[2])
+
     def test_broad_country_search_expands_to_real_business_cities(self):
         body = main.ResearchRequest(
             niche="restaurants", location="United States",
