@@ -106,7 +106,7 @@ jobs:
               domain = lead["domain"].lower()
               assert not any(domain == blocked or domain.endswith("." + blocked) for blocked in directory_domains), f"Directory/publisher returned as a lead: {domain}"
               email = lead.get("email", "").lower()
-              assert not any(term in email for term in ("sentry", "wixpress", "example@", "mysite.com", "tomo.seattle")), f"Invalid contact email: {email}"
+              assert not any(term in email for term in ("sentry", "wixpress", "example@", "mysite.com", "tomo.seattle", "press@", "ufe0e")), f"Invalid contact email: {email}"
           print(f"PASS: {len(results)} real prospect records returned; {data.get('inspected')} sites inspected.")
           print("Scores:", [lead["score"] for lead in results])
           PY
