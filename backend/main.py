@@ -156,9 +156,10 @@ def search_web(query, limit=12):
                         host = parsed.netloc.lower().removeprefix("www.")
                         if parsed.scheme not in ("http", "https") or not host or len(title) < 3:
                             continue
-                        if any(term in title.lower() for term in directory_title_terms):
+                        is_directory_host = any(host == item or host.endswith("." + item) for item in DISCOVERY_DIRECTORY_HOSTS)
+                        if any(term in title.lower() for term in directory_title_terms) and not is_directory_host:
                             continue
-                        if host == parsed_url_host(search_url) or any(x in host for x in blocked):
+                        if host == parsed_url_host(search_url) or (any(x in host for x in blocked) and not is_directory_host):
                             continue
                         if not any(x["url"] == target for x in found):
                             found.append({
@@ -191,10 +192,13 @@ def search_web(query, limit=12):
                     continue
                 if any(x in host for x in blocked):
                     continue
-                if any(term in title.lower() for term in directory_title_terms):
+                is_directory_host = any(host == item or host.endswith("." + item) for item in DISCOVERY_DIRECTORY_HOSTS)
+                if any(term in title.lower() for term in directory_title_terms) and not is_directory_host:
                     continue
                 if any(x in (parsed.path + " " + title).lower() for x in
                        ("/preferences", "/settings", "/privacy", "/help", "sign in", "learn more")):
+                    continue
+                if any(x in host for x in blocked) and not is_directory_host:
                     continue
                 parent = anchor.find_parent(["li", "div", "article", "tr"]) or anchor.parent
                 snippet_node = parent.select_one("p, .result__snippet, .b_caption") if parent else None
@@ -228,6 +232,76 @@ def search_web(query, limit=12):
 
 def parsed_url_host(url):
     return urlparse(url).netloc.lower().removeprefix("www.")
+
+
+DISCOVERY_DIRECTORY_HOSTS = (
+    "yelp.com", "tripadvisor.com", "opentable.com", "eater.com", "resy.com",
+    "the50.com", "restaurantji.com", "hungryhuy.com", "yellowpages.com",
+    "zomato.com", "justdial.com", "sulekha.com", "foursquare.com",
+    "mapquest.com", "doordash.com", "ubereats.com", "grubhub.com",
+    "manta.com", "bbb.org", "merchantcircle.com", "superpages.com",
+    "chamberofcommerce.com",
+)
+SOCIAL_OR_SEARCH_HOSTS = (
+    "facebook.com", "instagram.com", "linkedin.com", "youtube.com",
+    "tiktok.com", "google.com", "bing.com", "microsoft.com",
+    "duckduckgo.com", "search.brave.com", "qwant.com", "ecosia.org",
+    "startpage.com", "swisscows.com", "mojeek.com", "yahoo.com",
+)
+
+
+def is_directory_candidate(candidate):
+    host = parsed_url_host(candidate.get("url", ""))
+    title = candidate.get("name", "").lower()
+    return (
+        any(host == item or host.endswith("." + item) for item in DISCOVERY_DIRECTORY_HOSTS)
+        or any(term in title for term in (
+            "best restaurants", "best dentists", "best gyms", "top 10",
+            "near me", "directory", "business listings", "list of",
+            "world's best restaurants", "world's 50 best restaurants",
+        ))
+    )
+
+
+def expand_directory_page(candidate, niche, limit=20):
+    """Turn public directory/article pages into official business-site candidates."""
+    html = get(candidate["url"])
+    if not html:
+        return []
+    soup = BeautifulSoup(html, "html.parser")
+    source_host = parsed_url_host(candidate["url"])
+    found, seen = [], set()
+    generic_labels = {
+        "website", "official website", "visit website", "view website",
+        "menu", "book now", "directions", "read more", "learn more",
+        "more info", "visit site", "official site",
+    }
+    for anchor in soup.select("a[href]"):
+        target = unwrap(urljoin(candidate["url"], anchor.get("href", "").strip()))
+        parsed = urlparse(target)
+        host = parsed.netloc.lower().removeprefix("www.")
+        if parsed.scheme not in ("http", "https") or not host or host == source_host:
+            continue
+        if any(host == item or host.endswith("." + item) for item in DISCOVERY_DIRECTORY_HOSTS):
+            continue
+        if any(host == item or host.endswith("." + item) for item in SOCIAL_OR_SEARCH_HOSTS):
+            continue
+        if any(item in host for item in ("doubleclick", "googleadservices", "taboola", "outbrain")):
+            continue
+        parent = anchor.find_parent(["article", "li", "section", "div"]) or anchor.parent
+        heading = parent.select_one("h1, h2, h3, h4") if parent else None
+        name = heading.get_text(" ", strip=True) if heading else anchor.get_text(" ", strip=True)
+        label = anchor.get_text(" ", strip=True).lower()
+        if len(name) < 3 or label in generic_labels:
+            continue
+        if host in seen:
+            continue
+        seen.add(host)
+        snippet = parent.get_text(" ", strip=True)[:500] if parent else ""
+        found.append({"name": name[:220], "url": target, "snippet": snippet})
+        if len(found) >= limit:
+            break
+    return found
 
 NICHE_SYNONYMS = {
     "restaurant": ("restaurant", "cafe", "café", "bistro", "eatery", "diner", "grill", "kitchen", "dining", "pizzeria", "trattoria"),
@@ -556,10 +630,12 @@ def research(body: ResearchRequest):
     queries = queries[:3]
     for query in queries:
         for item in search_web(query, limit=body.quantity):
-            host = urlparse(item["url"]).netloc.lower().removeprefix("www.")
-            if host and host not in seen:
-                seen.add(host)
-                candidates.append(item)
+            expanded = expand_directory_page(item, body.niche) if is_directory_candidate(item) else [item]
+            for candidate in expanded:
+                host = urlparse(candidate["url"]).netloc.lower().removeprefix("www.")
+                if host and host not in seen:
+                    seen.add(host)
+                    candidates.append(candidate)
         if len(candidates) >= body.quantity * 2:
             break
         time.sleep(1.0)
