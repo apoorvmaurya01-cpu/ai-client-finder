@@ -323,16 +323,6 @@ SOCIAL_OR_SEARCH_HOSTS = (
 )
 
 
-def candidate_matches_location(location, candidate):
-    searchable = " ".join((
-        candidate.get("name", ""),
-        candidate.get("snippet", ""),
-        candidate.get("url", ""),
-    )).lower()
-    matches, _ = location_evidence(location, searchable, candidate.get("url", ""))
-    return matches
-
-
 def candidate_matches_niche(niche, candidate):
     searchable = " ".join((
         candidate.get("name", ""),
@@ -902,11 +892,7 @@ def research(body: ResearchRequest):
         expansions = [pool.submit(expand_directory_page, item, body.niche, 12) for item in directory_sources]
         for future in as_completed(expansions):
             try:
-                candidates.extend(
-                    item for item in future.result()
-                    if candidate_matches_niche(body.niche, item)
-                    and candidate_matches_location(body.location, item)
-                )
+                candidates.extend(item for item in future.result() if candidate_matches_niche(body.niche, item))
             except Exception:
                 continue
 
