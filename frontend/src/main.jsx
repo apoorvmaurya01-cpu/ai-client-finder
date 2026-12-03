@@ -33,16 +33,39 @@ function understandPrompt(raw) {
   return { niche, location, service, quantity: Math.max(5, Math.min(50, count)) };
 }
 
+function serviceValue(service) {
+  const offers = {
+    "Video Editing": "I can turn your existing footage into polished short-form videos with strong hooks, clean subtitles, purposeful pacing and platform-ready exports.",
+    "Graphic Design": "I can create consistent, professional visual assets—from promotional creatives and menus to social posts—that make your brand easier to recognise.",
+    "Web Development": "I can build or improve a fast, mobile-friendly website with clear navigation and a simple path for customers to enquire or book.",
+    "Social Media Management": "I can help plan a consistent content presence, create platform-ready posts and keep the brand voice clear.",
+    "SEO": "I can improve the foundations of your website's search visibility with clear page structure, useful content and local-intent optimisation."
+  };
+  return offers[service] || "I can help improve your brand's digital presence with practical, well-presented creative work.";
+}
+function whyHire(lead) {
+  const reasons = [];
+  if (lead.email) reasons.push("There is a publicly listed email, so you can contact the business directly.");
+  if ((lead.evidence || []).some(x => /social|video/i.test(x))) reasons.push("The checked website references social or video content, which is relevant to your offer.");
+  if ((lead.evidence || []).some(x => /no linked social/i.test(x))) reasons.push("The website navigation did not expose a linked social profile; verify their active channels before pitching.");
+  reasons.push("Your portfolio gives the owner a place to judge your actual work before committing.");
+  return reasons;
+}
+function nextSteps(lead) {
+  const tasks = ["Open the website and verify the business is active.", "Check its latest social posts and identify one specific improvement.", "Review the portfolio and choose 1–2 relevant examples.", "Personalise the email with that observation, then send it manually.", "Follow up once after 3–5 working days if there is no reply."];
+  if (!lead.email) tasks.splice(3, 0, "Find a contact form or official social message route; no public email was found.");
+  return tasks;
+}
 function pitchFor(lead) {
   return `Hi ${lead.name || "there"} team,
 
-I came across your business while researching ${lead.domain || lead.website || "businesses in your niche"}. I noticed ${lead.opportunity || "a possible opportunity to strengthen your online presence"}.
+I came across ${lead.name || "your business"} and noticed ${lead.opportunity || "an opportunity to strengthen your online presence"}. I have not assumed this is a problem—I'd love to share one or two specific ideas after reviewing your current content.
 
-I'm Apoorv, a freelance ${(lead.service || "creative").toLowerCase()} professional based in India. I would be happy to share a couple of relevant ideas and examples if this is something you're considering.
+I'm Apoorv, a freelance ${(lead.service || "creative").toLowerCase()} professional based in India. ${serviceValue(lead.service)}
 
-Portfolio: https://apoorvmaurya01-cpu.github.io/apoorv-portfolio/
+You can see my work here: https://apoorvmaurya01-cpu.github.io/apoorv-portfolio/
 
-Would it be okay if I sent over a few ideas?
+Would you be open to me sending a couple of tailored ideas?
 
 Regards,
 Apoorv`;
@@ -111,17 +134,23 @@ function App() {
             <div className="form-grid"><label className="wide">What clients should I find?<textarea className="research-prompt" rows="4" value={prompt} onChange={e => setPrompt(e.target.value)} placeholder="Find 30 restaurants in the USA that need video editing and have public contact emails…" /></label></div>
             <div className="form-footer"><span className="tiny muted">Interpreted as: {parsed.quantity} · {parsed.niche} · {parsed.location} · {parsed.service}</span><button className="primary" disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <Search />} {busy ? "Researching…" : "Find clients automatically"}</button></div>
           </form>
-          <div className="research-principles"><div><b>Public web discovery</b><small>Searches public business listings and official websites</small></div><div><b>Contact extraction</b><small>Checks home and contact pages for published email addresses</small></div><div><b>Opportunity ranking</b><small>Scores transparent signals; does not invent missing evidence</small></div></div>
+          <section className="profile-panel">
+            <div className="profile-avatar">AM</div><div className="profile-copy"><p className="eyebrow">YOUR FREELANCER PROFILE</p><h2>Apoorv Maurya <span>Independent Freelancer · India</span></h2><p>Video editing · Graphic design · Creative digital services</p><a href="https://apoorvmaurya01-cpu.github.io/apoorv-portfolio/" target="_blank" rel="noreferrer">View portfolio ↗</a></div>
+            <div className="profile-promise"><b>Why a client should consider hiring you</b><p>Clear communication, focused creative execution and work samples they can review before starting. Every pitch is tailored to the prospect's visible business context—not a mass-send template.</p></div>
+          </section>
+          <div className="research-principles"><div><b>Clear prospect identity</b><small>Business name, official website and public contact route</small></div><div><b>Evidence-led fit</b><small>See what was actually found and why a lead ranked higher</small></div><div><b>Next actions</b><small>Personalised pitch plus a practical task checklist for each lead</small></div></div>
           {results.length > 0 && <><div className="toolbar"><div><h2>{results.length} prospects discovered</h2><p className="muted">Businesses are ranked by public contact availability and relevant signals.</p></div><button className="secondary" onClick={() => copy(results.map(pitchFor).join("\n\n----------------\n\n"))}><Copy /> Copy all pitches</button></div>
             <div className="prospect-grid">{results.map((lead, i) => <article className="prospect-card" key={lead.domain + i}>
-              <div className="prospect-top"><span className="source-type">{lead.domain}</span><span className="score-chip">Fit score {lead.score}/100</span></div>
+              <div className="prospect-top"><span className="source-type">#{i + 1} · {lead.domain}</span><span className="score-chip">Fit score {lead.score}/100</span></div>
               <h3>{lead.name}</h3><p className="prospect-url">{lead.website}</p>
-              <div className="opportunity">{lead.opportunity}</div>
-              <div className="evidence"><b>What the site showed</b>{(lead.evidence || []).map((x, j) => <p key={j}>• {x}</p>)}{lead.snippet && <p>Search excerpt: {lead.snippet}</p>}</div>
+              <div className="opportunity"><b>Potential opportunity</b><br />{lead.opportunity}</div>
+              <div className="evidence"><b>Why this lead ranked here</b>{(lead.evidence || []).map((x, j) => <p key={j}>• {x}</p>)}{lead.snippet && <p>Search excerpt: {lead.snippet}</p>}<p className="score-explain">The fit score is a rule-based indicator from visible website signals—not a guarantee that the business needs or will buy the service.</p></div>
+              <div className="hire-reasons"><b>Why they may hire you</b><ul>{whyHire(lead).map((x,j)=><li key={j}>{x}</li>)}</ul><p>{serviceValue(lead.service)}</p></div>
               <div className="lead-meta">{lead.email ? <><Mail size={13} /> {lead.email}</> : "No public email found on checked pages"}</div>
               <div className="lead-links">{Object.entries(lead.socials || {}).map(([k, v]) => <a key={k} href={v} target="_blank" rel="noreferrer">{k} ↗</a>)}</div>
               <div className="prospect-actions"><a href={lead.website} target="_blank" rel="noreferrer"><ExternalLink /> Open website</a><button className="primary" onClick={() => saveLead(lead)}><Save /> Save prospect</button></div>
               <details className="pitch"><summary>Personalised first email</summary><p>{pitchFor(lead)}</p><button className="secondary" onClick={() => copy(pitchFor(lead))}><Copy /> Copy email</button></details>
+              <details className="task-list"><summary>What to do next · 5-step action plan</summary><ol>{nextSteps(lead).map((task,j)=><li key={j}>{task}</li>)}</ol></details>
             </article>)}</div>
           </>}
           <p className="disclaimer">This uses an original rule-based research backend, not an AI model or a paid search API. Public search pages may rate-limit automated requests. Email addresses are only included when found on public pages; verify each prospect before outreach. The app does not send emails automatically.</p>
