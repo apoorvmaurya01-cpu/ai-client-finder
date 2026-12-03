@@ -53,64 +53,89 @@ def unwrap(url):
 
 def search_web(query, limit=12):
     """
-    Search ordinary public HTML result pages (not a paid/search API).
-    Try more than one public search page because any one provider can
-    rate-limit or change its markup.
+    Best-effort search of public HTML pages only. No search API, API key,
+    paid proxy, or browser automation is used.
     """
     q = requests.utils.quote(query)
     sources = [
+        ("https://www.google.com/search?q=" + q + "&num=20", "google"),
+        ("https://www.bing.com/search?q=" + q, "bing"),
+        ("https://search.yahoo.com/search?p=" + q, "yahoo"),
+        ("https://www.mojeek.com/search?q=" + q, "mojeek"),
         ("https://html.duckduckgo.com/html/?q=" + q, "ddg"),
         ("https://lite.duckduckgo.com/lite/?q=" + q, "ddg"),
-        ("https://www.bing.com/search?q=" + q, "bing"),
     ]
     blocked = ("duckduckgo.com", "bing.com", "microsoft.com", "google.com",
-               "wikipedia.org", "yelp.com", "yellowpages.com")
+               "yahoo.com", "mojeek.com", "wikipedia.org", "yelp.com",
+               "yellowpages.com")
     for search_url, engine in sources:
-        html = get(search_url, timeout=15)
-        if not html:
+        try:
+            response = requests.get(
+                search_url,
+                headers={
+                    **HEADERS,
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.9",
+                    "Referer": search_url.split("/", 3)[0] + "//" + search_url.split("/", 3)[2] + "/",
+                },
+                timeout=15,
+            )
+            if response.status_code != 200 or "html" not in response.headers.get("content-type", "").lower():
+                print(f"SEARCH {engine}: HTTP {response.status_code}, type={response.headers.get('content-type','')}")
+                continue
+            html = response.text
+        except requests.RequestException as exc:
+            print(f"SEARCH {engine}: {type(exc).__name__}: {exc}")
             continue
+
         soup = BeautifulSoup(html, "html.parser")
         rows, seen_urls = [], set()
-
-        if engine == "bing":
-            anchors = soup.select("li.b_algo h2 a")
-            for a in anchors:
-                parent = a.find_parent("li", class_="b_algo")
-                snippet_node = parent.select_one(".b_caption p") if parent else None
-                raw_url = a.get("href", "")
-                url = unwrap(raw_url)
-                host = urlparse(url).netloc.lower()
-                if not url.startswith(("http://", "https://")) or not host:
-                    continue
-                if any(x in host for x in blocked) or url in seen_urls:
-                    continue
-                seen_urls.add(url)
-                rows.append({"name": a.get_text(" ", strip=True), "url": url,
-                             "snippet": snippet_node.get_text(" ", strip=True) if snippet_node else ""})
-                if len(rows) >= limit:
-                    return rows
-        else:
-            items = soup.select(".result")
-            if not items:
-                items = soup.select("tr")
-            for item in items:
-                a = item.select_one(".result__a, a.result-link")
-                if not a:
-                    continue
-                url = unwrap(a.get("href", ""))
-                host = urlparse(url).netloc.lower()
-                if not url.startswith(("http://", "https://")) or not host:
-                    continue
-                if any(x in host for x in blocked) or url in seen_urls:
-                    continue
-                seen_urls.add(url)
-                snippet = item.select_one(".result__snippet, .result-snippet")
-                rows.append({"name": a.get_text(" ", strip=True), "url": url,
-                             "snippet": snippet.get_text(" ", strip=True) if snippet else ""})
-                if len(rows) >= limit:
-                    return rows
+        selectors = {
+            "google": ["div.MjjYud a[href]", "a[jsname][href]"],
+            "bing": ["li.b_algo h2 a[href]"],
+            "yahoo": ["div.algo a[href]", "h3 a[href]"],
+            "mojeek": ["ul.results-standard li a.ob[href]", "a.ob[href]"],
+            "ddg": [".result a.result__a[href]", "a.result-link[href]"],
+        }
+        anchors = []
+        for selector in selectors[engine]:
+            anchors.extend(soup.select(selector))
+        # Last-resort extraction: keep only external links that look like
+        # result links; this handles harmless search-page markup changes.
+        if not anchors:
+            anchors = soup.select("a[href]")
+        for a in anchors:
+            url = unwrap(a.get("href", ""))
+            parsed = urlparse(url)
+            host = parsed.netloc.lower().removeprefix("www.")
+            if not url.startswith(("http://", "https://")) or not host:
+                continue
+            if any(x in host for x in blocked) or url in seen_urls:
+                continue
+            title = a.get_text(" ", strip=True)
+            if len(title) < 3:
+                continue
+            # Avoid links to search controls, privacy pages, and generic menus.
+            if any(x in (parsed.path + " " + title).lower() for x in
+                   ("/preferences", "/settings", "/privacy", "/help", "sign in")):
+                continue
+            seen_urls.add(url)
+            parent = a.find_parent(["li", "div", "article", "tr"]) or a.parent
+            snippet_node = parent.select_one("p, .result__snippet, .b_caption") if parent else None
+            rows.append({
+                "name": title[:220],
+                "url": url,
+                "snippet": snippet_node.get_text(" ", strip=True)[:500] if snippet_node else "",
+            })
+            if len(rows) >= limit:
+                print(f"SEARCH {engine}: {len(rows)} results")
+                return rows
+        print(f"SEARCH {engine}: HTTP 200 but parsed {len(rows)} candidate links; bytes={len(html)}")
         if rows:
             return rows
+        if any(token in html.lower() for token in ("captcha", "unusual traffic", "verify you are human", "robot check")):
+            print(f"SEARCH {engine}: anti-bot challenge detected")
     return []
 
 
