@@ -870,6 +870,10 @@ def research(body: ResearchRequest):
             {"name": "Restaurants in Mumbai - Justdial", "url": "https://www.justdial.com/Mumbai/Restaurants", "snippet": "Restaurants in Mumbai, India"},
             {"name": "Restaurants in Bengaluru - Sulekha", "url": "https://www.sulekha.com/restaurants/bangalore", "snippet": "Restaurants in Bengaluru, India"},
             {"name": "Restaurants in Delhi - Justdial", "url": "https://www.justdial.com/Delhi/Restaurants", "snippet": "Restaurants in Delhi, India"},
+            {"name": "Restaurants in Mumbai - Zomato", "url": "https://www.zomato.com/mumbai/restaurants", "snippet": "Restaurants in Mumbai, India"},
+            {"name": "Restaurants in Bengaluru - Zomato", "url": "https://www.zomato.com/bangalore/restaurants", "snippet": "Restaurants in Bengaluru, India"},
+            {"name": "Restaurants in Hyderabad - Justdial", "url": "https://www.justdial.com/Hyderabad/Restaurants", "snippet": "Restaurants in Hyderabad, India"},
+            {"name": "Restaurants in Delhi - Sulekha", "url": "https://www.sulekha.com/restaurants/delhi", "snippet": "Restaurants in Delhi, India"},
         ])
         seen_sources.update(parsed_url_host(item["url"]) for item in raw_candidates)
     # Three targeted searches keep discovery relevant while covering multiple city pages.
@@ -885,7 +889,8 @@ def research(body: ResearchRequest):
             break
         time.sleep(0.4)
 
-    directory_sources = [item for item in raw_candidates if is_directory_candidate(item)][:4]
+    directory_limit = 8 if search_market == "IN" else 4
+    directory_sources = [item for item in raw_candidates if is_directory_candidate(item)][:directory_limit]
     candidates = [item for item in raw_candidates if not is_directory_candidate(item)]
     with ThreadPoolExecutor(max_workers=4) as pool:
         expansions = [pool.submit(expand_directory_page, item, body.niche, 12) for item in directory_sources]
