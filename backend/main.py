@@ -88,7 +88,7 @@ def search_web(query, limit=12):
     blocked = (
         "duckduckgo.com", "bing.com", "microsoft.com", "google.com",
         "yahoo.com", "mojeek.com", "qwant.com", "ecosia.org",
-        "wikipedia.org", "yelp.com",
+        "wikipedia.org", "startpage.com", "swisscows.com", "marginalia.nu", "ask.com", "aol.com", "yelp.com",
         "yellowpages.com", "tripadvisor.com", "opentable.com",
         "restaurantji.com", "hungryhuy.com", "ubereats.com",
         "doordash.com", "grubhub.com", "mapquest.com",
@@ -106,6 +106,10 @@ def search_web(query, limit=12):
         ("ecosia", "https://www.ecosia.org/search?q=" + q),
         ("mojeek", "https://www.mojeek.com/search?q=" + q),
         ("qwant", "https://www.qwant.com/?q=" + q + "&t=web"),
+        ("startpage", "https://www.startpage.com/sp/search?query=" + q),
+        ("swisscows", "https://swisscows.com/en/web?query=" + q),
+        ("marginalia", "https://search.marginalia.nu/search?query=" + q),
+        ("ask", "https://www.ask.com/web?q=" + q),
     ]
 
     def collect(source):
@@ -401,6 +405,10 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
         ("ecosia", "https://www.ecosia.org/search?q=" + encoded),
         ("mojeek", "https://www.mojeek.com/search?q=" + encoded),
         ("qwant", "https://www.qwant.com/?q=" + encoded + "&t=web"),
+        ("startpage", "https://www.startpage.com/sp/search?query=" + encoded),
+        ("swisscows", "https://swisscows.com/en/web?query=" + encoded),
+        ("marginalia", "https://search.marginalia.nu/search?query=" + encoded),
+        ("ask", "https://www.ask.com/web?q=" + encoded),
     ]
     checks = []
     for name, url in sources:
@@ -452,7 +460,7 @@ def diagnostics_search(q: str = "restaurants United States Instagram reels", lim
                     and urlparse(a.get("href", "")).netloc)
             ])
             samples, sample_hosts = [], set()
-            search_hosts = ("google.com", "bing.com", "yahoo.com", "mojeek.com", "duckduckgo.com", "qwant.com", "ecosia.org")
+            search_hosts = ("google.com", "bing.com", "yahoo.com", "mojeek.com", "duckduckgo.com", "qwant.com", "ecosia.org", "startpage.com", "swisscows.com", "marginalia.nu", "ask.com", "aol.com")
             for anchor in anchors:
                 target = unwrap(anchor.get("href", ""))
                 parsed = urlparse(target)
