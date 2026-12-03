@@ -103,6 +103,9 @@ jobs:
           for lead in results:
               assert any("requested location" in item.lower() for item in lead.get("evidence", [])), f"Location not verified for {lead.get('domain')}"
               assert any("requested niche" in item.lower() for item in lead.get("evidence", [])), f"Niche not verified for {lead.get('domain')}"
+              same_domain = [email for email in lead.get("all_emails", []) if email.rsplit("@", 1)[-1].lower() == lead.get("domain", "").lower()]
+              if same_domain:
+                  assert lead.get("email") in same_domain, f"Lead did not prefer its own domain email: {lead.get('domain')}"
           print(f"PASS: {len(results)} Indian restaurant prospects returned; {data.get('inspected')} sites inspected.")
           PY
       - name: Run a real live prospect search
