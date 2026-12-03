@@ -1,5 +1,6 @@
 import re
 import base64
+import xml.etree.ElementTree as ET
 import time
 from urllib.parse import urljoin, urlparse, parse_qs, unquote
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -84,6 +85,8 @@ def search_web(query, limit=12):
     """
     q = requests.utils.quote(query)
     sources = [
+        ("https://www.bing.com/search?format=rss&q=" + q, "bing_rss"),
+        ("https://search.brave.com/search?q=" + q, "brave"),
         ("https://www.google.com/search?q=" + q + "&num=20", "google"),
         ("https://www.bing.com/search?q=" + q, "bing"),
         ("https://search.yahoo.com/search?p=" + q, "yahoo"),
@@ -103,6 +106,8 @@ def search_web(query, limit=12):
         "merchantcircle.com", "superpages.com",
     )
     selectors = {
+        "bing_rss": [],
+        "brave": ["a[data-testid='result-title']", "a[href]"],
         "google": ["div.MjjYud a[href]", "a[jsname][href]"],
         "bing": ["li.b_algo h2 a[href]"],
         "yahoo": ["div.algo a[href]", "h3 a[href]"],
@@ -124,12 +129,38 @@ def search_web(query, limit=12):
                 },
                 timeout=12,
             )
-            if response.status_code != 200 or "html" not in response.headers.get("content-type", "").lower():
-                print(f"SEARCH {engine}: HTTP {response.status_code}, type={response.headers.get('content-type','')}")
+            content_type = response.headers.get("content-type", "").lower()
+            if response.status_code != 200 or (engine != "bing_rss" and "html" not in content_type):
+                print(f"SEARCH {engine}: HTTP {response.status_code}, type={content_type}")
                 return
             html = response.text
         except requests.RequestException as exc:
             print(f"SEARCH {engine}: {type(exc).__name__}: {exc}")
+            return
+
+        if engine == "bing_rss":
+            try:
+                root = ET.fromstring(html)
+            except ET.ParseError:
+                print("SEARCH bing_rss: invalid XML feed")
+                return
+            added = 0
+            for item in root.findall(".//item"):
+                title = (item.findtext("title") or "").strip()
+                url = (item.findtext("link") or "").strip()
+                snippet = (item.findtext("description") or "").strip()
+                parsed = urlparse(url)
+                host = parsed.netloc.lower().removeprefix("www.")
+                if parsed.scheme not in ("http", "https") or not host or len(title) < 3:
+                    continue
+                if any(x in host for x in blocked) or host in seen_hosts:
+                    continue
+                seen_hosts.add(host)
+                collected.append({"name": title[:220], "url": url, "snippet": snippet[:500]})
+                added += 1
+                if len(collected) >= limit:
+                    break
+            print(f"SEARCH bing_rss: added {added}, total {len(collected)}")
             return
 
         soup = BeautifulSoup(html, "html.parser")
@@ -167,7 +198,7 @@ def search_web(query, limit=12):
         print(f"SEARCH {engine}: HTTP 200, added {added}, total {len(collected)}, bytes={len(html)}")
 
     # Use both major providers before deciding the search was successful.
-    for search_url, engine in sources[:2]:
+    for search_url, engine in sources[:4]:
         collect_from(search_url, engine)
         if len(collected) >= limit:
             return collected[:limit]
