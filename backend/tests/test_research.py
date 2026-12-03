@@ -48,6 +48,7 @@ class ResearchQualityTests(unittest.TestCase):
         )
         queries = main.build_search_queries(body)
         self.assertTrue(all('"India"' in query for query in queries))
+        self.assertTrue(all("branding" not in query for query in queries))
         for domain in ("webmd.com", "zocdoc.com", "healthgrades.com", "opencare.com"):
             self.assertTrue(main.is_directory_candidate({
                 "name": "Dentists", "url": "https://www." + domain + "/dentists", "snippet": ""
