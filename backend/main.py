@@ -402,7 +402,7 @@ def expand_directory_page(candidate, niche, limit=12):
     return found
 
 NICHE_SYNONYMS = {
-    "restaurant": ("restaurant", "cafe", "café", "bistro", "eatery", "diner", "grill", "kitchen", "dining", "pizzeria", "trattoria"),
+    "restaurant": ("restaurant", "cafe", "café", "bistro", "eatery", "diner", "grill", "kitchen", "dining", "pizzeria", "pizza", "takeaway", "food delivery", "trattoria"),
     "dentist": ("dentist", "dental", "dentistry", "orthodont"),
     "gym": ("gym", "fitness", "health club", "crossfit", "pilates"),
     "hotel": ("hotel", "motel", "resort", "lodging", "inn"),
