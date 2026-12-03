@@ -489,14 +489,13 @@ def research(body: ResearchRequest):
     }
     base = f"{body.niche} {body.location}"
     queries = [
-        f"{base} official website contact",
-        f"{base} business website about us",
-        f"{base} {service_terms.get(body.service, 'official business website')}",
-        f"{base} independent business website contact",
+        f'"{body.niche}" "{body.location}" official website contact',
+        f'{base} {service_terms.get(body.service, "official business website")} contact',
+        f'independent {base} business website contact about',
     ]
     candidates, seen = [], set()
-    # Keep the synchronous request within the free-host request budget.
-    queries = queries[:2]
+    # Three focused searches balance niche relevance with free-host request limits.
+    queries = queries[:3]
     for query in queries:
         for item in search_web(query, limit=body.quantity):
             host = urlparse(item["url"]).netloc.lower().removeprefix("www.")
