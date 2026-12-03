@@ -98,6 +98,12 @@ jobs:
               assert isinstance(lead["evidence"], list) and lead["evidence"], "Lead has no ranking evidence"
           domains = [lead["domain"] for lead in results]
           assert len(domains) == len(set(domains)), "Duplicate business domains were returned"
+          directory_domains = ("yelp.com", "tripadvisor.com", "opentable.com", "eater.com", "resy.com", "the50.com", "seattletimes.com", "nytimes.com")
+          for lead in results:
+              domain = lead["domain"].lower()
+              assert not any(domain == blocked or domain.endswith("." + blocked) for blocked in directory_domains), f"Directory/publisher returned as a lead: {domain}"
+              email = lead.get("email", "").lower()
+              assert not any(term in email for term in ("sentry", "wixpress", "example@", "mysite.com", "tomo.seattle")), f"Invalid contact email: {email}"
           print(f"PASS: {len(results)} real prospect records returned; {data.get('inspected')} sites inspected.")
           print("Scores:", [lead["score"] for lead in results])
           PY
