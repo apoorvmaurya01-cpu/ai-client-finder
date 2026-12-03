@@ -87,7 +87,8 @@ def search_web(query, limit=12):
     q = requests.utils.quote(query)
     blocked = (
         "duckduckgo.com", "bing.com", "microsoft.com", "google.com",
-        "yahoo.com", "mojeek.com", "wikipedia.org", "yelp.com",
+        "yahoo.com", "mojeek.com", "qwant.com", "ecosia.org",
+        "wikipedia.org", "yelp.com",
         "yellowpages.com", "tripadvisor.com", "opentable.com",
         "restaurantji.com", "hungryhuy.com", "ubereats.com",
         "doordash.com", "grubhub.com", "mapquest.com",
@@ -97,10 +98,14 @@ def search_web(query, limit=12):
         "merchantcircle.com", "superpages.com",
     )
     sources = [
-        # Bing RSS is often more stable and easier to parse than changing HTML.
+        # Free public search pages only; unavailable providers fail quickly.
         ("bing_rss", "https://www.bing.com/search?format=rss&q=" + q),
         ("bing", "https://www.bing.com/search?q=" + q),
         ("brave", "https://search.brave.com/search?q=" + q),
+        ("duckduckgo", "https://html.duckduckgo.com/html/?q=" + q),
+        ("ecosia", "https://www.ecosia.org/search?q=" + q),
+        ("mojeek", "https://www.mojeek.com/search?q=" + q),
+        ("qwant", "https://www.qwant.com/?q=" + q + "&t=web"),
     ]
 
     def collect(source):
@@ -115,7 +120,7 @@ def search_web(query, limit=12):
                     "Accept": "application/rss+xml,application/xml,text/html,application/xhtml+xml,*/*;q=0.8",
                     "Accept-Language": "en-US,en;q=0.9",
                 },
-                timeout=(3.5, 5),
+                timeout=(2.5, 4),
             )
             ctype = response.headers.get("content-type", "").lower()
             if response.status_code != 200:
@@ -191,7 +196,7 @@ def search_web(query, limit=12):
     # Run the two currently plausible providers concurrently so one slow
     # provider cannot consume the whole request budget.
     collected, seen_hosts = [], set()
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=len(sources)) as pool:
         futures = [pool.submit(collect, source) for source in sources]
         for future in as_completed(futures):
             for item in future.result():
