@@ -97,6 +97,15 @@ def search_web(query, limit=12):
         "zomato.com", "justdial.com", "sulekha.com",
         "merchantcircle.com", "superpages.com",
     )
+    requested_limit = max(1, int(limit))
+    provider_limit = min(max(requested_limit * 2, 12), 30)
+    aggregate_limit = min(max(requested_limit * 3, requested_limit), 36)
+    directory_title_terms = (
+        "best restaurants", "best dentists", "best gyms", "top 10",
+        "near me", "directory", "business listings", "list of",
+        "restaurant bookings", "worlds best restaurants",
+    )
+
     sources = [
         # Free public search pages only; unavailable providers fail quickly.
         ("bing_rss", "https://www.bing.com/search?format=rss&q=" + q),
@@ -147,6 +156,8 @@ def search_web(query, limit=12):
                         host = parsed.netloc.lower().removeprefix("www.")
                         if parsed.scheme not in ("http", "https") or not host or len(title) < 3:
                             continue
+                        if any(term in title.lower() for term in directory_title_terms):
+                            continue
                         if host == parsed_url_host(search_url) or any(x in host for x in blocked):
                             continue
                         if not any(x["url"] == target for x in found):
@@ -155,7 +166,7 @@ def search_web(query, limit=12):
                                 "url": target,
                                 "snippet": description[:500],
                             })
-                        if len(found) >= limit:
+                        if len(found) >= provider_limit:
                             break
                     print(f"SEARCH {engine}: RSS/XML, usable candidates={len(found)}")
                     return found
@@ -180,6 +191,8 @@ def search_web(query, limit=12):
                     continue
                 if any(x in host for x in blocked):
                     continue
+                if any(term in title.lower() for term in directory_title_terms):
+                    continue
                 if any(x in (parsed.path + " " + title).lower() for x in
                        ("/preferences", "/settings", "/privacy", "/help", "sign in", "learn more")):
                     continue
@@ -190,7 +203,7 @@ def search_web(query, limit=12):
                     "url": target,
                     "snippet": snippet_node.get_text(" ", strip=True)[:500] if snippet_node else "",
                 })
-                if len(found) >= limit:
+                if len(found) >= provider_limit:
                     break
             print(f"SEARCH {engine}: HTTP 200, usable candidates={len(found)}")
         except requests.RequestException as exc:
@@ -208,9 +221,9 @@ def search_web(query, limit=12):
                 if host and host not in seen_hosts:
                     seen_hosts.add(host)
                     collected.append(item)
-                if len(collected) >= limit:
-                    return collected[:limit]
-    return collected[:limit]
+                if len(collected) >= aggregate_limit:
+                    return collected[:aggregate_limit]
+    return collected[:aggregate_limit]
 
 
 def parsed_url_host(url):
