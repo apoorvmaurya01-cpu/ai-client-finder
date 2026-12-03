@@ -53,6 +53,35 @@ class ResearchQualityTests(unittest.TestCase):
         with patch.object(main, "get", return_value=html):
             self.assertIsNone(main.inspect_site(candidate, "Video Editing", "restaurants"))
 
+    def test_research_deduplicates_domains_and_sorts_ranked_leads(self):
+        candidates = [
+            {"name": "Cafe One", "url": "https://cafe-one.example/", "snippet": "Cafe"},
+            {"name": "Cafe One Contact", "url": "https://cafe-one.example/contact", "snippet": "Contact"},
+            {"name": "Bistro Two", "url": "https://bistro-two.example/", "snippet": "Bistro"},
+        ]
+        leads = [
+            {"name": "Cafe One", "domain": "cafe-one.example", "email": "", "score": 55},
+            {"name": "Bistro Two", "domain": "bistro-two.example", "email": "hello@bistro-two.test", "score": 70},
+        ]
+        with patch.object(main, "search_web", return_value=candidates), \
+             patch.object(main, "inspect_site", side_effect=leads), \
+             patch.object(main.time, "sleep"):
+            result = main.research(main.ResearchRequest(
+                niche="restaurants", location="London", service="Video Editing", quantity=5
+            ))
+        self.assertEqual(result["searched"], 2)
+        self.assertEqual(result["inspected"], 2)
+        self.assertEqual(result["results"][0]["domain"], "bistro-two.example")
+
+    def test_research_reports_unavailable_public_search(self):
+        from fastapi import HTTPException
+        with patch.object(main, "search_web", return_value=[]), patch.object(main.time, "sleep"):
+            with self.assertRaises(HTTPException) as caught:
+                main.research(main.ResearchRequest(
+                    niche="restaurants", location="London", service="Video Editing", quantity=5
+                ))
+        self.assertEqual(caught.exception.status_code, 503)
+
     def test_missing_social_links_do_not_create_positive_score_bonus(self):
         candidate = {
             "name": "Cafe Home",
