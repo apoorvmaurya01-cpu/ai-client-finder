@@ -18,11 +18,32 @@ function serviceValue(service) {
   return offers[service] || "I can help improve your brand's digital presence with practical, well-presented creative work.";
 }
 function whyHire(lead) {
+  const evidence = lead.evidence || [];
+  const hasVideoProof = evidence.some(x => /contains a public video link|references social\/video channels/i.test(x));
+  const hasSocialProof = evidence.some(x => /links to at least one social profile/i.test(x));
+  const hasDesignSignals = evidence.some(x => /design-relevant business content/i.test(x));
+  const hasSeoGap = evidence.some(x => /no meta description/i.test(x));
   const reasons = [];
-  if (lead.email) reasons.push("There is a publicly listed email, so you can contact the business directly.");
-  if ((lead.evidence || []).some(x => /social|video/i.test(x))) reasons.push("The checked website references social or video content, which is relevant to your offer.");
-  if ((lead.evidence || []).some(x => /no linked social/i.test(x))) reasons.push("The website navigation did not expose a linked social profile; verify their active channels before pitching.");
-  reasons.push("Your portfolio gives the owner a place to judge your actual work before committing.");
+  if (lead.service === "Video Editing") {
+    reasons.push(hasVideoProof
+      ? "The website already uses video or social channels, so you can propose turning existing material into stronger short-form edits."
+      : "A video-editing need is not proven yet; check recent public posts and pitch only if you find a clear content gap.");
+  } else if (lead.service === "Graphic Design") {
+    reasons.push(hasDesignSignals
+      ? "The site contains menus, offers or brand material where your design portfolio can demonstrate a more consistent visual treatment."
+      : "Review the brand and promotional graphics first, then suggest one visible design improvement.");
+  } else if (lead.service === "Web Development") {
+    reasons.push("You can review the live website on mobile and offer a focused fix only if you can demonstrate a navigation, layout or enquiry issue.");
+  } else if (lead.service === "Social Media Management") {
+    reasons.push(hasSocialProof
+      ? "The website links to social profiles; you can review their recent activity and offer a practical content-consistency plan."
+      : "No linked social profile was verified; check the business's active channels before making a social-management pitch.");
+  } else if (lead.service === "SEO") {
+    reasons.push(hasSeoGap
+      ? "The homepage is missing a meta description, giving you one specific SEO issue to review and explain."
+      : "You can offer a small, evidence-led SEO review of titles, descriptions and local search pages.");
+  }
+  reasons.push("Your portfolio lets the owner judge your actual work before deciding whether to discuss a project.");
   return reasons;
 }
 function nextSteps(lead) {
