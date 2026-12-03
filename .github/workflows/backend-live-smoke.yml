@@ -11,21 +11,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Wait for the Render backend to become healthy
+      - name: Wait for the exact commit to deploy on Render
         shell: bash
         run: |
           set -e
           URL="https://apoorv-client-finder-engine.onrender.com"
-          for attempt in $(seq 1 24); do
+          EXPECTED="$GITHUB_SHA"
+          echo "Waiting for Render to run $EXPECTED"
+          for attempt in $(seq 1 40); do
             CODE=$(curl -sS --max-time 20 -o /tmp/health.json -w "%{http_code}" "$URL/health" || true)
             if [ "$CODE" = "200" ]; then
-              cat /tmp/health.json
-              exit 0
+              ACTUAL=$(python -c "import json; print(json.load(open('/tmp/health.json')).get('build_commit',''))")
+              echo "Render currently runs: $ACTUAL"
+              if [ "$ACTUAL" = "$EXPECTED" ]; then
+                echo "PASS: exact commit is live."
+                exit 0
+              fi
+            else
+              echo "Backend not ready yet (attempt $attempt/40, HTTP $CODE)."
             fi
-            echo "Backend not ready yet (attempt $attempt/24, HTTP $CODE)."
             sleep 15
           done
-          echo "Backend did not become healthy within six minutes."
+          echo "Render did not deploy the expected commit within ten minutes."
+          cat /tmp/health.json || true
           exit 1
       - name: Inspect public search candidates
         shell: bash
