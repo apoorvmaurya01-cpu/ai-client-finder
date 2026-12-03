@@ -317,6 +317,16 @@ SOCIAL_OR_SEARCH_HOSTS = (
 )
 
 
+def candidate_matches_niche(niche, candidate):
+    searchable = " ".join((
+        candidate.get("name", ""),
+        candidate.get("snippet", ""),
+        candidate.get("url", ""),
+    )).lower()
+    matches, _ = niche_evidence(niche, searchable)
+    return matches
+
+
 def is_directory_candidate(candidate):
     host = parsed_url_host(candidate.get("url", ""))
     title = candidate.get("name", "").lower()
@@ -814,8 +824,10 @@ def research(body: ResearchRequest):
     queries = build_search_queries(body)
     raw_candidates, seen_sources = [], set()
     # Two targeted searches keep the free-host request inside the proxy timeout.
-    for query in queries[:2]:
+    for query in queries[:3]:
         for item in search_web(query, limit=body.quantity, market=search_market_for_location(body.location)):
+            if not candidate_matches_niche(body.niche, item):
+                continue
             source_host = parsed_url_host(item.get("url", ""))
             if source_host and source_host not in seen_sources:
                 seen_sources.add(source_host)
@@ -830,7 +842,7 @@ def research(body: ResearchRequest):
         expansions = [pool.submit(expand_directory_page, item, body.niche, 12) for item in directory_sources]
         for future in as_completed(expansions):
             try:
-                candidates.extend(future.result())
+                candidates.extend(item for item in future.result() if candidate_matches_niche(body.niche, item))
             except Exception:
                 continue
 
