@@ -54,7 +54,7 @@ jobs:
         run: |
           set -e
           URL="https://apoorv-client-finder-engine.onrender.com"
-          curl -fsS --max-time 150 "$URL/diagnostics/search?q=dentists%20Delhi%20India%20official%20website%20contact&market=IN&limit=5" -o /tmp/diagnostics.json
+          curl -fsS --max-time 150 "$URL/diagnostics/search?q=site%3Apracto.com%20OR%20site%3Alybrate.com%20OR%20site%3Aclinicspots.com%20dentist%20Delhi%20India&market=IN&limit=5" -o /tmp/diagnostics.json
           python - <<'PY'
           import json
           data = json.load(open("/tmp/diagnostics.json", encoding="utf-8"))
