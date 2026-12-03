@@ -217,6 +217,7 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertFalse(main.location_evidence("India", "Restaurant in Seattle, Washington")[0])
         self.assertTrue(main.location_evidence("New York City, NY, USA", "Located in NYC")[0])
         self.assertFalse(main.location_evidence("London, UK", "Located in Manchester")[0])
+        self.assertTrue(main.location_evidence("India", "Pizza restaurant", "https://lapinozpizza.in")[0])
 
     def test_business_email_validation_rejects_invalid_tlds_and_job_mailboxes(self):
         self.assertTrue(main.is_valid_business_email("contact@offalleyseattle.com"))
@@ -226,6 +227,22 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertFalse(main.is_valid_business_email("press@tomo.com"))
         self.assertFalse(main.is_valid_business_email("ufe0einfo@tomo.com"))
         self.assertFalse(main.is_valid_business_email("example@mysite.com"))
+
+    def test_restaurant_email_prefers_same_domain_contact(self):
+        candidate = {
+            "name": "La Pinoz Pizza",
+            "url": "https://lapinozpizza.in",
+            "snippet": "Pizza restaurant in India",
+        }
+        html = """<html><head><title>La Pinoz Pizza</title></head><body>
+        Pizza restaurant and takeaway.
+        <a href="mailto:copenhagenhospitalityandretail@yahoo.com">Corporate</a>
+        <a href="mailto:info@lapinozpizza.in">Contact</a>
+        </body></html>"""
+        with patch.object(main, "get", return_value=html):
+            lead = main.inspect_site(candidate, "Graphic Design", "restaurants", None, "India")
+        self.assertIsNotNone(lead)
+        self.assertEqual(lead["email"], "info@lapinozpizza.in")
 
     def test_publisher_domains_are_not_returned_as_business_leads(self):
         candidate = {
