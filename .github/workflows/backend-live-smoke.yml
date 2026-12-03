@@ -74,6 +74,14 @@ jobs:
             -d '{"niche":"restaurants","location":"United States","service":"Video Editing","quantity":5}' || true)
           echo "Research HTTP status: $CODE"
           cat /tmp/research.json
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/research.json", encoding="utf-8"))
+          print("Candidate inspection attempts:", data.get("inspected"))
+          print("Qualified leads:", data.get("qualified", len(data.get("results", []))))
+          for item in data.get("candidate_samples", []):
+              print("INSPECTED CANDIDATE:", item.get("name"), item.get("website"))
+          PY
           test "$CODE" = "200" || { echo "Live prospect search failed."; exit 1; }
           python - <<'PY'
           import json
