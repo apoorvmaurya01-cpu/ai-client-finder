@@ -605,7 +605,7 @@ def owner_perspective_analysis(niche, lower, soup, emails, contact_urls, socials
         demo = "Show one sample enquiry being captured, assigned, tracked and followed up."
         verify = "Ask the owner to describe the current enquiry process; treat this as discovery, not a confirmed problem."
         fit = 10; confidence = "Unverified hypothesis — internal workflow is not public"
-    if not has_form: signals.append({"signal":"A missing homepage form is a prompt to investigate, not proof that enquiries are lost.","type":"caution"})
+    if not has_form: signals.append({"signal":"A missing homepage form does not prove that enquiries are lost; it is only a prompt to investigate.","type":"caution"})
     if booking_links: signals.append({"signal":"Potential booking links found: " + ", ".join(booking_links[:3]),"type":"evidence"})
     return {"owner_problem_hypothesis":problem,"owner_perspective":thought,"recommended_automation":product,"automation_solution":solution,"business_value":value,"demo_plan":demo,"discovery_question":verify,"diagnosis_confidence":confidence,"owner_signals":signals,"automation_fit_score":fit}
 
