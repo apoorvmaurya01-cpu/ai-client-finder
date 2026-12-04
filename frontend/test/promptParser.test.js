@@ -57,3 +57,10 @@ test("clamps requested quantity to supported limits", () => {
   assert.equal(understandPrompt("Find 2 restaurants in London").quantity, 5);
   assert.equal(understandPrompt("Find 99 restaurants in London").quantity, 50);
 });
+
+test("parses worldwide any-business automation prospecting", () => {
+  assert.deepEqual(
+    understandPrompt("Find 25 businesses worldwide that receive customer enquiries and could benefit from business automation"),
+    { niche: "businesses", location: "Worldwide", service: "Business Automation", quantity: 25 }
+  );
+});
