@@ -349,5 +349,23 @@ class ResearchQualityTests(unittest.TestCase):
 
 
 
+    def test_worldwide_business_niche_matches_public_enquiry_signals(self):
+        matched, hits = main.niche_evidence("businesses", "Contact our team to request a quote for our services")
+        self.assertTrue(matched)
+        self.assertTrue(hits)
+
+    def test_worldwide_search_spans_multiple_regions(self):
+        request = main.ResearchRequest(
+            niche="businesses", location="Worldwide",
+            service="Business Automation", quantity=5
+        )
+        queries = main.build_search_queries(request)
+        self.assertEqual(len(queries), 3)
+        self.assertTrue(any("United Kingdom" in query for query in queries))
+        self.assertTrue(any("India" in query for query in queries))
+        self.assertTrue(any("Australia" in query for query in queries))
+
+
+
 if __name__ == "__main__":
     unittest.main()
