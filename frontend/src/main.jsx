@@ -52,7 +52,7 @@ function whyHire(lead) {
       ? "The homepage is missing a meta description, giving you one specific SEO issue to review and explain."
       : "You can offer a small, evidence-led SEO review of titles, descriptions and local search pages.");
   }
-  reasons.push("Your portfolio lets the owner judge your actual work before deciding whether to discuss a project.");
+  reasons.push("Show a working demo with fictional data so the owner can judge the workflow before discussing a paid setup.");
   return reasons;
 }
 function nextSteps(lead) {
@@ -181,8 +181,8 @@ function App() {
             <div className="form-footer"><span className="tiny muted">Interpreted as: {parsed.quantity} · {parsed.niche} · {parsed.location} · {parsed.service}</span><button className="primary" disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <Search />} {busy ? "Researching…" : "Find clients automatically"}</button></div>
           </form>
           <section className="profile-panel">
-            <div className="profile-avatar">AM</div><div className="profile-copy"><p className="eyebrow">YOUR FREELANCER PROFILE</p><h2>Apoorv Maurya <span>Independent Freelancer · India</span></h2><p>Video editing · Graphic design · Creative digital services</p><a href="https://apoorvmaurya01-cpu.github.io/apoorv-portfolio/" target="_blank" rel="noreferrer">View portfolio ↗</a></div>
-            <div className="profile-promise"><b>Why a client should consider hiring you</b><p>Clear communication, focused creative execution and work samples they can review before starting. Every pitch is tailored to the prospect's visible business context—not a mass-send template.</p></div>
+            <div className="profile-avatar">AM</div><div className="profile-copy"><p className="eyebrow">YOUR AUTOMATION BUSINESS</p><h2>Apoorv Maurya <span>Independent Automation Developer · India</span></h2><p>Enquiry workflows · Lead follow-up · Business process automation</p></div>
+            <div className="profile-promise"><b>Sell a solution, not a generic service</b><p>Each prospect is researched for visible workflow signals. The system recommends a relevant automation, explains the possible business value and prepares a discovery-led pitch. Attach relevant work samples when contacting the owner.</p></div>
           </section>
           <div className="research-principles"><div><b>Clear prospect identity</b><small>Business name, official website and public contact route</small></div><div><b>Evidence-led fit</b><small>See what was actually found and why a lead ranked higher</small></div><div><b>Next actions</b><small>Personalised pitch plus a practical task checklist for each lead</small></div></div>
           {results.length > 0 && <><div className="toolbar"><div><h2>{results.length} prospects discovered</h2><p className="muted">Ranked by niche match and service-specific website evidence; a public email is shown as a contactability signal.</p></div><button className="secondary" onClick={() => copy(results.map(pitchFor).join("\n\n----------------\n\n"))}><Copy /> Copy all pitches</button></div>
