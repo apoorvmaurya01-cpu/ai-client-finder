@@ -138,17 +138,46 @@ def diagnose_business(niche, text, soup, emails, contact_urls, socials):
         commercial = min(100, round(fit * 0.55 + chosen["impact"] * 7 + min(15, len(chosen["matched_terms"]) * 4)))
         rejection = ""
     else:
-        problem = "No specific operational pain point was verified from the checked public page."
-        perspective = "I would not buy an automation based on this evidence alone. I would first ask how enquiries, payments, documents and recurring admin work are currently handled."
-        product = "No automation offer recommended yet"
-        solution = "Conduct a short discovery conversation before designing anything. Do not sell a generic chatbot or workflow without confirming a repeated, costly task."
-        value = "No ROI estimate is justified from the available public evidence."
-        question = "Which recurring administrative task causes the most delays, rework or missed revenue for your team?"
-        demo = "Do not build a demo yet. First confirm one repeated workflow, its volume, owner and current cost."
-        confidence = "Insufficient public evidence — discovery required"
-        evidence_strength, fit, commercial, family = 0, 0, 0, "Unqualified"
-        alternatives, rejection = [], "Insufficient evidence of a specific operational workflow"
-        signals.append({"signal": "No specific automation trigger was found in the checked public page.", "type": "caution", "strength": "none"})
+        niche_lower = (niche or "").lower()
+        appointment_business = any(term in niche_lower for term in ("clinic", "dentist", "doctor", "salon", "spa", "therap", "consult", "fitness", "gym", "tutor", "coaching", "lawyer", "real estate", "realtor", "hotel"))
+        if appointment_business:
+            problem = "Appointment enquiries may require manual coordination, but the checked public page does not reveal how bookings are handled."
+            perspective = "As the owner, I would want to know whether appointment requests are confirmed and reminded consistently, and whether staff spend time coordinating changes."
+            product = "Appointment and reminder workflow"
+            solution = "A booking request tracker with confirmations, reminder drafts, reschedule handling and a daily exception list."
+            value = "Potentially reduce manual booking coordination; validate current reminder practices and no-show rates before estimating value."
+            question = "Ask how appointment requests are currently recorded, confirmed and reminded, and whether no-shows are a measurable issue."
+            demo = "Show a sample booking moving through request, confirmation, reminder and reschedule using fictional data."
+            confidence = "Hypothesis — niche context only; internal workflow unverified"
+            evidence_strength, fit, commercial, family = 8, 18, 18, "Customer operations"
+            alternatives, rejection = [], ""
+            signals.append({"signal": "The business category commonly involves appointments; this is contextual fit, not proof of a booking problem.", "type": "caution", "strength": "weak"})
+        elif emails or contact_urls:
+            problem = "Customer enquiries may arrive through public contact routes, but the checked page does not show how they are assigned or followed up."
+            perspective = "As the owner, I would want to know whether every enquiry has an owner, a response deadline and a visible next step."
+            product = "Enquiry capture and follow-up CRM"
+            solution = "A lightweight enquiry tracker with owner notifications, status tracking and human-approved follow-up drafts."
+            value = "Potentially improve enquiry visibility and follow-up consistency; validate enquiry volume and current response times before estimating revenue impact."
+            question = "Ask how new enquiries are recorded, who replies and how the team tracks follow-ups that are still waiting."
+            demo = "Show a sample enquiry being captured, assigned, tracked and given a human-reviewed follow-up draft."
+            confidence = "Hypothesis — public contact route only; internal workflow unverified"
+            evidence_strength, fit, commercial, family = 6, 16, 14, "Revenue operations"
+            alternatives, rejection = [], ""
+            signals.append({"signal": "A public contact route exists, but this does not establish that enquiries are being missed.", "type": "caution", "strength": "weak"})
+        else:
+            problem = "No specific operational pain point was verified from the checked public page."
+            perspective = "I would not buy an automation based on this evidence alone. I would first ask how enquiries, payments, documents and recurring admin work are currently handled."
+            product = "No automation offer recommended yet"
+            solution = "Conduct a short discovery conversation before designing anything. Do not sell a generic chatbot or workflow without confirming a repeated, costly task."
+            value = "No ROI estimate is justified from the available public evidence."
+            question = "Which recurring administrative task causes the most delays, rework or missed revenue for your team?"
+            demo = "Do not build a demo yet. First confirm one repeated workflow, its volume, owner and current cost."
+            confidence = "Insufficient public evidence — discovery required"
+            evidence_strength, fit, commercial, family = 0, 0, 0, "Unqualified"
+            alternatives, rejection = [], "Insufficient evidence of a specific operational workflow"
+            signals.append({"signal": "No specific automation trigger was found in the checked public page.", "type": "caution", "strength": "none"})
+    if not has_form:
+        signals.append({"signal": "A missing homepage form does not prove that enquiries are lost; other contact channels may exist.", "type": "caution", "strength": "weak"})
     # A public site cannot reveal invoice ageing, lead response times, no-show
     # rates, staffing cost or internal software. Never manufacture an ROI.
     return {
