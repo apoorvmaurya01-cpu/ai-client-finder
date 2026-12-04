@@ -27,6 +27,13 @@ function serviceValue(service) {
   return offers[service] || "I can help improve your brand's digital presence with practical, well-presented creative work.";
 }
 function whyHire(lead) {
+  if (lead.service === "Business Automation" || lead.recommended_automation) {
+    return [
+      "The public site suggests a workflow worth investigating, but the internal process must be confirmed with the owner.",
+      "A small working demo can make the proposed time-saving workflow tangible before asking for a paid project.",
+      lead.business_value || "Measure time saved, response consistency or follow-up completion with the business before promising results."
+    ];
+  }
   const evidence = lead.evidence || [];
   const hasVideoProof = evidence.some(x => /contains a public video link|references social\/video channels/i.test(x));
   const hasSocialProof = evidence.some(x => /links to at least one social profile/i.test(x));
@@ -56,7 +63,16 @@ function whyHire(lead) {
   return reasons;
 }
 function nextSteps(lead) {
-  const tasks = ["Open the website and verify the business is active.", "Check its latest social posts and identify one specific improvement.", "Review the portfolio and choose 1–2 relevant examples.", "Personalise the email with that observation, then send it manually.", "Follow up once after 3–5 working days if there is no reply."];
+  if (lead.service === "Business Automation" || lead.recommended_automation) {
+    return [
+      "Open the official website and verify the business is active.",
+      "Check the contact, booking, quote and FAQ pages for the exact public signals listed above.",
+      "Ask the owner how enquiries or appointments are currently recorded and followed up.",
+      "Prepare a short demo with fictional data that matches the confirmed workflow.",
+      "Send the discovery-led email manually and offer a short demonstration; follow up once after 3–5 working days."
+    ];
+  }
+  const tasks = ["Open the website and verify the business is active.", "Check its latest social posts and identify one specific improvement.", "Choose relevant examples of your work to attach.", "Personalise the email with that observation, then send it manually.", "Follow up once after 3–5 working days if there is no reply."];
   if (!lead.email) tasks.splice(3, 0, "Find a contact form or official social message route; no public email was found.");
   return tasks;
 }
