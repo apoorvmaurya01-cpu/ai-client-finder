@@ -429,6 +429,9 @@ GENERIC_WORDS = {
 def niche_evidence(niche, content):
     lower = content.lower()
     key = niche.lower().strip()
+    if key in ("businesses", "any business", "all businesses", "companies", "service providers", "local businesses"):
+        broad_hits = [term for term in ("contact", "enquiry", "inquiry", "services", "products", "about us", "book", "quote", "shop", "company") if term in lower]
+        return bool(broad_hits), broad_hits[:4]
     for group, terms in NICHE_SYNONYMS.items():
         if group in key or any(term in key for term in terms[:2]):
             hits = [term for term in terms if term in lower]
@@ -912,6 +915,12 @@ def build_search_queries(body):
         "australia": ("Australia", ["Sydney", "Melbourne", "Brisbane"]),
     }
     location_key = body.location.lower().strip()
+    if location_key in ("worldwide", "global", "anywhere", "any location"):
+        return [
+            '"business websites" "contact us" "customer enquiry" official website',
+            '"service businesses" "request a quote" OR "book an appointment" website',
+            '"small business" "contact" "services" official site United Kingdom OR India OR Australia',
+        ]
     location_config = broad_locations.get(location_key)
     if location_config:
         country, locations = location_config
