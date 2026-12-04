@@ -312,5 +312,42 @@ class ResearchQualityTests(unittest.TestCase):
         self.assertTrue(any("does not confirm" not in item.lower() for item in lead["evidence"]))
 
 
+    def test_owner_perspective_recommends_enquiry_automation_with_caveat(self):
+        candidate = {
+            "name": "Harbor Cafe",
+            "url": "https://harbor-cafe.example/",
+            "snippet": "Cafe restaurant in London",
+        }
+        html = """<html><head><title>Harbor Cafe</title></head><body>
+        Independent cafe restaurant serving breakfast and lunch.
+        <a href="/contact">Contact us</a><a href="mailto:hello@harbor-cafe.example">Email</a>
+        </body></html>"""
+        with patch.object(main, "get", return_value=html):
+            lead = main.inspect_site(candidate, "Business Automation", "restaurants", None, "London")
+        self.assertIsNotNone(lead)
+        self.assertEqual(lead["recommended_automation"], "Enquiry capture and follow-up CRM")
+        self.assertIn("may", lead["owner_problem_hypothesis"])
+        self.assertIn("Ask how", lead["discovery_question"])
+        self.assertIn("Hypothesis", lead["diagnosis_confidence"])
+        self.assertTrue(lead["demo_plan"])
+
+    def test_owner_perspective_does_not_claim_missing_homepage_form_proves_lost_leads(self):
+        candidate = {
+            "name": "Northside Dental",
+            "url": "https://northside-dental.example/",
+            "snippet": "Dental clinic in London",
+        }
+        html = """<html><head><title>Northside Dental Clinic</title></head><body>
+        Dental clinic offering checkups and cosmetic dentistry.
+        <a href="mailto:hello@northside-dental.example">Contact</a>
+        </body></html>"""
+        with patch.object(main, "get", return_value=html):
+            lead = main.inspect_site(candidate, "Business Automation", "dentists", None, "London")
+        self.assertIsNotNone(lead)
+        self.assertEqual(lead["recommended_automation"], "Appointment and reminder workflow")
+        self.assertTrue(any("does not prove" in item["signal"] for item in lead["owner_signals"]))
+
+
+
 if __name__ == "__main__":
     unittest.main()
