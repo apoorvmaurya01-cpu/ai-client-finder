@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from problem_engine import diagnose_business
 
 APP_ORIGIN = "https://apoorvmaurya01-cpu.github.io"
 app = FastAPI(title="Client Finder Research Engine", version="1.0.0")
@@ -607,7 +608,7 @@ def owner_perspective_analysis(niche, lower, soup, emails, contact_urls, socials
         fit = 10; confidence = "Unverified hypothesis — internal workflow is not public"
     if not has_form: signals.append({"signal":"A missing homepage form does not prove that enquiries are lost; it is only a prompt to investigate.","type":"caution"})
     if booking_links: signals.append({"signal":"Potential booking links found: " + ", ".join(booking_links[:3]),"type":"evidence"})
-    return {"owner_problem_hypothesis":problem,"owner_perspective":thought,"recommended_automation":product,"automation_solution":solution,"business_value":value,"demo_plan":demo,"discovery_question":verify,"diagnosis_confidence":confidence,"owner_signals":signals,"automation_fit_score":fit}
+    return diagnose_business(niche, lower, soup, emails, contact_urls, socials)
 
 def inspect_site(candidate, service, niche, diagnostics=None, location=""):
     url = candidate["url"]
@@ -772,6 +773,11 @@ def inspect_site(candidate, service, niche, diagnostics=None, location=""):
         "diagnosis_confidence": owner_plan["diagnosis_confidence"],
         "owner_signals": owner_plan["owner_signals"],
         "automation_fit_score": owner_plan["automation_fit_score"],
+        "ranked_automation_alternatives": owner_plan.get("ranked_automation_alternatives", []),
+        "evidence_strength_score": owner_plan.get("evidence_strength_score", 0),
+        "commercial_priority_score": owner_plan.get("commercial_priority_score", 0),
+        "automation_family": owner_plan.get("automation_family", "Unqualified"),
+        "rejection_reason": owner_plan.get("rejection_reason", ""),
         "source_url": url,
         "snippet": soup.get_text(" ", strip=True)[:500],
     }
@@ -1024,7 +1030,7 @@ def research(body: ResearchRequest):
                     results.append(lead)
             except Exception as exc:
                 inspection_diagnostics[item["url"]] = "inspection_error:" + type(exc).__name__ + ":" + str(exc)[:160]
-    results.sort(key=lambda x: (x["score"], bool(x["email"])), reverse=True)
+    results.sort(key=lambda x: (x.get("commercial_priority_score", 0), x.get("evidence_strength_score", 0), x["score"], bool(x["email"])), reverse=True)
     return {
         "results": results[:body.quantity],
         "searched": len(candidates),
