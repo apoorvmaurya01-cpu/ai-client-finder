@@ -61,15 +61,30 @@ function nextSteps(lead) {
   return tasks;
 }
 function pitchFor(lead) {
+  if (lead.service === "Business Automation" || lead.recommended_automation) {
+    return `Hi ${lead.name || "there"} team,
+
+I was reviewing ${lead.name || "your business"}'s public website and noticed: ${lead.owner_problem_hypothesis || lead.opportunity || "an opportunity to make customer enquiries easier to manage"}.
+
+I don't know how your internal process currently works, so I don't want to assume this is a problem. One practical idea worth exploring is ${lead.recommended_automation || "a simple enquiry follow-up workflow"}: ${lead.automation_solution || "capture enquiries, notify the right person and track follow-ups"}.
+
+I can show you a small demo using sample data so you can judge whether it would save your team time. A useful first question: ${lead.discovery_question || "How do you currently record and follow up new customer enquiries?"}
+
+Would a short demonstration be useful?
+
+Regards,
+Apoorv
+Automation workflow developer`;
+  }
   return `Hi ${lead.name || "there"} team,
 
-I came across ${lead.name || "your business"} and noticed ${lead.opportunity || "an opportunity to strengthen your online presence"}. I have not assumed this is a problem—I'd love to share one or two specific ideas after reviewing your current content.
+I came across ${lead.name || "your business"} and noticed ${lead.opportunity || "an opportunity to strengthen your online presence"}. I have not assumed this is a problem—I'd be happy to share one or two specific ideas after reviewing your current content.
 
 I'm Apoorv, a freelance ${(lead.service || "creative").toLowerCase()} professional based in India. ${serviceValue(lead.service)}
 
-You can see my work here: https://apoorvmaurya01-cpu.github.io/apoorv-portfolio/
+I can send a couple of relevant work samples for you to review.
 
-Would you be open to me sending a couple of tailored ideas?
+Would you be open to a few tailored ideas?
 
 Regards,
 Apoorv`;
@@ -81,7 +96,7 @@ function mailtoFor(lead) {
 }
 
 function App() {
-  const [prompt, setPrompt] = useState("Find 25 restaurants in the United States that need better Instagram reels and have a public contact email");
+  const [prompt, setPrompt] = useState("Find 25 businesses worldwide that receive customer enquiries and could benefit from business automation");
   const [results, setResults] = useState([]);
   const [saved, setSaved] = useState(() => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } });
   const [view, setView] = useState("find");
@@ -175,6 +190,17 @@ function App() {
               <div className="prospect-top"><span className="source-type">#{i + 1} · {lead.domain}</span><span className="score-chip">Fit score {lead.score}/100</span></div>
               <h3>{lead.name}</h3><p className="prospect-url">{lead.website}</p>
               <div className="opportunity"><b>Potential opportunity</b><br />{lead.opportunity}</div>
+              <div className="evidence owner-thinking">
+                <b>Business-owner perspective</b>
+                <p><strong>Possible problem:</strong> {lead.owner_problem_hypothesis || "Needs a closer discovery conversation."}</p>
+                <p><strong>What the owner may be thinking:</strong> {lead.owner_perspective || "How can the team handle this process more efficiently?"}</p>
+                <p><strong>Recommended automation:</strong> {lead.recommended_automation || "Needs further research"}</p>
+                <p><strong>How it would work:</strong> {lead.automation_solution || "Confirm the workflow with the owner first."}</p>
+                <p><strong>Business value:</strong> {lead.business_value || "Potential time savings; measure before making claims."}</p>
+                <p><strong>Demo to show:</strong> {lead.demo_plan || "Prepare a small demonstration with fictional data."}</p>
+                <p><strong>Ask before pitching:</strong> {lead.discovery_question || "How does the team currently handle this process?"}</p>
+                <p className="score-explain">Diagnosis: {lead.diagnosis_confidence || "Unverified hypothesis"}. Public website signals cannot confirm internal operations.</p>
+              </div>
               <div className="evidence"><b>Why this lead ranked here</b>{(lead.evidence || []).map((x, j) => <p key={j}>• {x}</p>)}{lead.snippet && <p>Search excerpt: {lead.snippet}</p>}<p className="score-explain">The fit score is a rule-based indicator from visible website signals—not a guarantee that the business needs or will buy the service.</p></div>
               <div className="hire-reasons"><b>Why they may hire you</b><ul>{whyHire(lead).map((x,j)=><li key={j}>{x}</li>)}</ul><p>{serviceValue(lead.service)}</p></div>
               <div className="lead-meta">{lead.email ? <><Mail size={13} /> {lead.email}</> : "No public email found on checked pages"}</div>
@@ -184,7 +210,7 @@ function App() {
               <details className="task-list"><summary>What to do next · 5-step action plan</summary><ol>{nextSteps(lead).map((task,j)=><li key={j}>{task}</li>)}</ol></details>
             </article>)}</div>
           </>}
-          <p className="disclaimer">This uses an original rule-based research backend, not an AI model or a paid search API. Public search pages may rate-limit automated requests. Email addresses are only included when found on public pages; verify each prospect before outreach. The app does not send emails automatically.</p>
+          <p className="disclaimer">The owner-perspective engine uses transparent rules over public website evidence; it is not a live generative AI model. It produces hypotheses and discovery questions, never claims to know private business problems. Public search pages may rate-limit requests. Verify every prospect before outreach. The app does not send emails automatically.</p>
         </> : <>
           <div className="page-heading"><div><p className="eyebrow">YOUR FREELANCE PIPELINE</p><h1>Saved prospects.</h1><p className="muted">Your selected prospects saved in this browser.</p></div></div>
           <div className="toolbar"><h2>{saved.length} saved leads</h2><input className="searchbox" placeholder="Filter saved leads…" value={filter} onChange={e => setFilter(e.target.value)} /></div>
