@@ -24,7 +24,7 @@ export function understandPrompt(raw) {
 
   const locationMatch = lower.match(/\b(?:in|around|near|from)\s+(?:the\s+)?([a-z][a-z\s,.-]{1,45}?)(?=\s+(?:that|who|which|needing|need|with|for|looking|requiring|and|having)\b|[,.;]|$)/i);
   let location = "United States";
-  if (/\\b(worldwide|global|international)\\b/.test(lower)) location = "Worldwide";
+  if (lower.includes("worldwide") || lower.includes("global") || lower.includes("international")) location = "Worldwide";
   else if (locationMatch) {
     const rawLocation = locationMatch[1].trim().replace(/\s+/g, " ");
     const key = rawLocation.replace(/[,.]/g, "").trim();
