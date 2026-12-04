@@ -51,6 +51,7 @@ export function understandPrompt(raw) {
     .replace(/[^\p{L}\p{N}\s&'-]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
+  if (/automation|automate|workflow|lead follow[- ]?up|crm|ai assistant/.test(lower) && /business|company|worldwide|global|any business|customer enquir|customer inquir/.test(lower)) niche = "businesses";
   return {
     niche: niche.length >= 2 ? niche : "local businesses",
     location,
