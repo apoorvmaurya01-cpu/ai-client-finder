@@ -533,6 +533,79 @@ def location_evidence(location, text, url=""):
     return bool(hits), hits
 
 
+def owner_perspective_analysis(niche, lower, soup, emails, contact_urls, socials):
+    """Deterministic, evidence-led owner-perspective analysis; hypotheses are not facts."""
+    has_form = bool(soup.find_all("form"))
+    booking_terms = ("book appointment", "book a consultation", "schedule", "appointment", "reservation", "book now")
+    booking_signal = any(term in lower for term in booking_terms)
+    booking_links = []
+    for anchor in soup.find_all("a", href=True):
+        label = (anchor.get_text(" ", strip=True) + " " + anchor.get("href", "")).lower()
+        if any(term in label for term in ("book", "booking", "appointment", "reserve", "schedule")):
+            booking_links.append(anchor.get("href", "")[:240])
+    faq_signal = any(term in lower for term in ("frequently asked", "faq", "common questions", "help center"))
+    quote_signal = any(term in lower for term in ("request a quote", "get a quote", "free estimate", "pricing enquiry"))
+    commerce_signal = any(term in lower for term in ("add to cart", "shopping cart", "checkout", "shop now", "product details"))
+    niche_text = (niche + " " + lower[:12000]).lower()
+    appointment_business = any(term in niche_text for term in ("clinic", "dentist", "doctor", "salon", "spa", "therap", "consult", "fitness", "gym", "tutor", "coaching", "lawyer", "real estate", "realtor", "hotel"))
+    signals = []
+    if has_form: signals.append({"signal":"A form is present on the checked homepage.","type":"positive"})
+    else: signals.append({"signal":"No HTML form was detected on the checked homepage; a separate contact or booking page may still exist.","type":"gap"})
+    if emails: signals.append({"signal":"A public email address is published on the checked site.","type":"positive"})
+    if booking_signal or booking_links: signals.append({"signal":"Booking or appointment language/links are visible.","type":"positive"})
+    if faq_signal: signals.append({"signal":"FAQ or help content is visible on the checked page.","type":"positive"})
+    if quote_signal: signals.append({"signal":"The site mentions quote or estimate requests.","type":"positive"})
+    if commerce_signal: signals.append({"signal":"Ecommerce or checkout language is visible.","type":"positive"})
+    if socials: signals.append({"signal":"The site links to public social profiles.","type":"positive"})
+    if appointment_business and not booking_signal and not booking_links:
+        product = "Appointment and reminder workflow"
+        problem = "Prospective customers may need to contact the business and wait for a response before arranging an appointment."
+        thought = "If enquiries arrive while staff are busy, how many potential bookings wait for a reply or are never confirmed?"
+        solution = "An appointment request form, calendar-based booking process, confirmation message and reminder workflow."
+        value = "Reduce manual back-and-forth and make appointment requests easier to track; measure conversion impact with the business."
+        demo = "Show a test appointment request moving from new enquiry to confirmed booking, with a reminder prepared."
+        verify = "Check the contact/booking pages and ask whether appointments are handled manually before pitching this gap."
+        fit = 18; confidence = "Hypothesis — homepage only"
+    elif commerce_signal:
+        product = "Order enquiry and customer support workflow"
+        problem = "Customers may ask repeated questions about products, delivery or order status."
+        thought = "How much time does the team spend answering the same product and order questions?"
+        solution = "A structured support intake form that categorizes questions, routes them to the right person and tracks resolution."
+        value = "Reduce repeated manual sorting and make unanswered customer questions visible."
+        demo = "Submit sample delivery, product and order questions and show them categorized in a support queue."
+        verify = "Check whether the store already has a helpdesk or order-status portal; do not pitch a duplicate system."
+        fit = 17; confidence = "Hypothesis — public ecommerce signals"
+    elif quote_signal or appointment_business or not has_form:
+        product = "Enquiry capture and follow-up CRM"
+        problem = "Website visitors may enquire by email or phone, leaving follow-up dependent on someone remembering to log and respond."
+        thought = "Can the team see who owns each new enquiry and when it needs a follow-up?"
+        solution = "A lightweight enquiry form, shared lead sheet, instant owner notification, status tracking and follow-up reminders."
+        value = "Make enquiries visible, reduce forgotten follow-ups and give the owner a simple view of open opportunities."
+        demo = "Submit a sample enquiry, show it in a lead dashboard, then create a follow-up reminder and reply draft."
+        verify = "Ask how website and social enquiries are recorded, who replies, and how follow-ups are tracked."
+        fit = 16 if not has_form else 12; confidence = "Hypothesis — checked homepage signals"
+    elif faq_signal:
+        product = "FAQ triage and human handoff workflow"
+        problem = "Repeated questions may require staff to locate the same information and reply individually."
+        thought = "Which common questions consume staff time, and which should be answered from an approved FAQ versus escalated?"
+        solution = "An approved-answer library with a structured enquiry form and human handoff for uncertain questions."
+        value = "Reduce repeated lookup work while keeping a person in control of answers."
+        demo = "Demonstrate three approved FAQ responses and one question routed to a human."
+        verify = "Ask for the top five repeated questions and confirm whether an existing helpdesk handles them."
+        fit = 14; confidence = "Hypothesis — FAQ content detected"
+    else:
+        product = "Enquiry capture and follow-up CRM"
+        problem = "The public website does not reveal how incoming enquiries are assigned or followed up."
+        thought = "Do enquiries from website and social channels land in one place, and can the team see which still need a reply?"
+        solution = "A small enquiry tracker with notifications, owner assignment and human-approved follow-up drafts."
+        value = "Improve visibility and consistency without replacing the business's existing tools."
+        demo = "Show one sample enquiry being captured, assigned, tracked and followed up."
+        verify = "Ask the owner to describe the current enquiry process; treat this as discovery, not a confirmed problem."
+        fit = 10; confidence = "Unverified hypothesis — internal workflow is not public"
+    if not has_form: signals.append({"signal":"A missing homepage form is a prompt to investigate, not proof that enquiries are lost.","type":"caution"})
+    if booking_links: signals.append({"signal":"Potential booking links found: " + ", ".join(booking_links[:3]),"type":"evidence"})
+    return {"owner_problem_hypothesis":problem,"owner_perspective":thought,"recommended_automation":product,"automation_solution":solution,"business_value":value,"demo_plan":demo,"discovery_question":verify,"diagnosis_confidence":confidence,"owner_signals":signals,"automation_fit_score":fit}
+
 def inspect_site(candidate, service, niche, diagnostics=None, location=""):
     url = candidate["url"]
 
@@ -666,6 +739,11 @@ def inspect_site(candidate, service, niche, diagnostics=None, location=""):
         evidence.append("The business website was checked for the requested service; confirm a specific unmet need before pitching.")
         opportunity = f"Review the business's public website and channels, then identify one specific, verifiable improvement related to {service.lower()}. Do not assume the business needs the service without evidence."
 
+    owner_plan = owner_perspective_analysis(niche, lower, soup, emails, contact_urls, socials)
+    if service in ("Business Automation", "AI Automation", "Automation"):
+        score += owner_plan["automation_fit_score"]
+        evidence.extend(item["signal"] for item in owner_plan["owner_signals"] if item["type"] in ("gap", "caution"))
+        opportunity = owner_plan["owner_problem_hypothesis"] + " Recommended offer: " + owner_plan["recommended_automation"] + "."
     score = min(95, score)
     domain = parsed_url.netloc.lower().removeprefix("www.")
     if diagnostics is not None:
@@ -681,6 +759,16 @@ def inspect_site(candidate, service, niche, diagnostics=None, location=""):
         "score": score,
         "evidence": evidence,
         "opportunity": opportunity,
+        "owner_problem_hypothesis": owner_plan["owner_problem_hypothesis"],
+        "owner_perspective": owner_plan["owner_perspective"],
+        "recommended_automation": owner_plan["recommended_automation"],
+        "automation_solution": owner_plan["automation_solution"],
+        "business_value": owner_plan["business_value"],
+        "demo_plan": owner_plan["demo_plan"],
+        "discovery_question": owner_plan["discovery_question"],
+        "diagnosis_confidence": owner_plan["diagnosis_confidence"],
+        "owner_signals": owner_plan["owner_signals"],
+        "automation_fit_score": owner_plan["automation_fit_score"],
         "source_url": url,
         "snippet": soup.get_text(" ", strip=True)[:500],
     }
