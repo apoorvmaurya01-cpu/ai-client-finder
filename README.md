@@ -15,6 +15,11 @@ A browser-based freelancer prospecting workspace with a self-built public-web re
 
 The backend does not use OpenAI, paid AI models, Google Custom Search, or third-party search APIs. It uses its own Python research code and public web pages. This is a deterministic rules-based engine, not a generative AI model. Public search engines can rate-limit or change their HTML, so results are not guaranteed complete.
 
+
+## First sellable automation: Enquiry Follow-up
+
+A free-first Google Apps Script product is available in [automation-products/enquiry-follow-up](automation-products/enquiry-follow-up/README.md). It includes a public enquiry form, Google Sheets CRM, owner email notifications, a private dashboard, follow-up tracking, Gmail reply drafts for human review, and optional daily summaries. It uses Google-native services rather than paid APIs. See its setup guide and limitations before deploying for a customer.
+
 ## Deploy the website
 
 GitHub Pages is deployed automatically from `frontend/` when the frontend or deployment workflow changes:
