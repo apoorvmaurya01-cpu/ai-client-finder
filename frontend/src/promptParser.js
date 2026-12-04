@@ -3,9 +3,7 @@ export function understandPrompt(raw) {
   const lower = text.toLowerCase();
   const count = Number((lower.match(/\b(\d{1,2})\b/) || [])[1]) || 25;
 
-  let service = "Business Automation";
-  if (/automation|automate|workflow|lead follow[- ]?up|crm|appointment reminders|customer enquiry|customer inquiry|enquiry management|inquiry management|ai assistant/.test(lower)) service = "Business Automation";
-  else if (/video editing|reels|short[- ]form video|video content|youtube shorts|tiktok videos/.test(lower)) service = "Video Editing";
+  let service = "Video Editing";
   if (/\bseo\b/.test(lower)) service = "SEO";
   else if (/video editing|reels|short[- ]form video|video content|youtube shorts|tiktok videos/.test(lower)) service = "Video Editing";
   else if (/graphic design|logo|branding|menu design|poster/.test(lower)) service = "Graphic Design";
