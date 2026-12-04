@@ -11,6 +11,14 @@ A browser-based freelancer prospecting workspace with a self-built public-web re
 - Creates personalised first-contact email drafts.
 - Saves selected prospects in the browser and exports them as JSON.
 
+## Business-owner perspective and automation opportunity analysis
+
+The Client Finder now has a deterministic owner-perspective reasoning layer. For each inspected business website it looks for public signals such as forms, booking language, quote requests, FAQs, ecommerce wording, public contact details and social links. It then recommends a relevant workflow automation, explains a possible owner problem, suggests the business value, creates a demo plan and gives a discovery question to validate the hypothesis.
+
+Important: this is transparent rules-based reasoning, not a hosted generative AI model. It does not know the owner's private thoughts or internal processes. Every inferred problem is labeled as a hypothesis or unverified until confirmed with the owner. The system avoids claiming that a missing homepage form proves lost leads.
+
+Worldwide automation briefs can search across multiple regional markets. Public search engines may still limit or vary results, and worldwide discovery is not exhaustive.
+
 ## No paid AI or search APIs
 
 The backend does not use OpenAI, paid AI models, Google Custom Search, or third-party search APIs. It uses its own Python research code and public web pages. This is a deterministic rules-based engine, not a generative AI model. Public search engines can rate-limit or change their HTML, so results are not guaranteed complete.
