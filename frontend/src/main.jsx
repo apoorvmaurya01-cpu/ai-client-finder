@@ -201,9 +201,9 @@ function App() {
             <div className="profile-promise"><b>Sell a solution, not a generic service</b><p>Each prospect is researched for visible workflow signals. The system recommends a relevant automation, explains the possible business value and prepares a discovery-led pitch. Attach relevant work samples when contacting the owner.</p></div>
           </section>
           <div className="research-principles"><div><b>Clear prospect identity</b><small>Business name, official website and public contact route</small></div><div><b>Evidence-led fit</b><small>See what was actually found and why a lead ranked higher</small></div><div><b>Next actions</b><small>Personalised pitch plus a practical task checklist for each lead</small></div></div>
-          {results.length > 0 && <><div className="toolbar"><div><h2>{results.length} prospects discovered</h2><p className="muted">Ranked by niche match and service-specific website evidence; a public email is shown as a contactability signal.</p></div><button className="secondary" onClick={() => copy(results.map(pitchFor).join("\n\n----------------\n\n"))}><Copy /> Copy all pitches</button></div>
+          {results.length > 0 && <><div className="toolbar"><div><h2>{results.length} prospects discovered</h2><p className="muted">Ranked by evidence strength, commercial relevance and automation fit—not by how trendy an AI tool sounds. Public contact details are only a way to reach the business.</p></div><button className="secondary" onClick={() => copy(results.map(pitchFor).join("\n\n----------------\n\n"))}><Copy /> Copy all pitches</button></div>
             <div className="prospect-grid">{results.map((lead, i) => <article className="prospect-card" key={lead.domain + i}>
-              <div className="prospect-top"><span className="source-type">#{i + 1} · {lead.domain}</span><span className="score-chip">Fit score {lead.score}/100</span></div>
+              <div className="prospect-top"><span className="source-type">#{i + 1} · {lead.domain}</span><span className="score-chip">Commercial priority {lead.commercial_priority_score ?? lead.score}/100</span></div><div className="lead-meta">Evidence strength: {lead.evidence_strength_score ?? "Not scored"}/100 · {lead.automation_family || "Workflow fit"} · Automation fit: {lead.automation_fit_score ?? "—"}/100</div>
               <h3>{lead.name}</h3><p className="prospect-url">{lead.website}</p>
               <div className="opportunity"><b>Potential opportunity</b><br />{lead.opportunity}</div>
               <div className="evidence owner-thinking">
@@ -215,7 +215,7 @@ function App() {
                 <p><strong>Business value:</strong> {lead.business_value || "Potential time savings; measure before making claims."}</p>
                 <p><strong>Demo to show:</strong> {lead.demo_plan || "Prepare a small demonstration with fictional data."}</p>
                 <p><strong>Ask before pitching:</strong> {lead.discovery_question || "How does the team currently handle this process?"}</p>
-                <p className="score-explain">Diagnosis: {lead.diagnosis_confidence || "Unverified hypothesis"}. Public website signals cannot confirm internal operations.</p>
+                <p className="score-explain">Diagnosis: {lead.diagnosis_confidence || "Unverified hypothesis"}. Public website signals cannot confirm internal operations. {lead.rejection_reason ? "Not qualified: " + lead.rejection_reason + "." : "Validate the workflow with the owner before building or pricing anything."}</p>{(lead.ranked_automation_alternatives || []).length > 0 && <p><strong>Other possible opportunities:</strong> {lead.ranked_automation_alternatives.map(x => x.name).join(" · ")}</p>}
               </div>
               <div className="evidence"><b>Why this lead ranked here</b>{(lead.evidence || []).map((x, j) => <p key={j}>• {x}</p>)}{lead.snippet && <p>Search excerpt: {lead.snippet}</p>}<p className="score-explain">The fit score is a rule-based indicator from visible website signals—not a guarantee that the business needs or will buy the service.</p></div>
               <div className="hire-reasons"><b>Why they may hire you</b><ul>{whyHire(lead).map((x,j)=><li key={j}>{x}</li>)}</ul><p>{serviceValue(lead.service)}</p></div>
@@ -226,7 +226,7 @@ function App() {
               <details className="task-list"><summary>What to do next · 5-step action plan</summary><ol>{nextSteps(lead).map((task,j)=><li key={j}>{task}</li>)}</ol></details>
             </article>)}</div>
           </>}
-          <p className="disclaimer">The owner-perspective engine uses transparent rules over public website evidence; it is not a live generative AI model. It produces hypotheses and discovery questions, never claims to know private business problems. Public search pages may rate-limit requests. Verify every prospect before outreach. The app does not send emails automatically.</p>
+          <p className="disclaimer">The diagnosis engine uses transparent rules over public website evidence; it is not a live generative AI model. A public signal is not proof of an internal problem. Commercial priority is a research score, not a promise of ROI or buying intent. Confirm process volume, staff time, error rates and current software with the owner before proposing or pricing an automation. Public search pages may rate-limit requests. Verify every prospect before outreach. The app does not send emails automatically.</p>
         </> : <>
           <div className="page-heading"><div><p className="eyebrow">YOUR FREELANCE PIPELINE</p><h1>Saved prospects.</h1><p className="muted">Your selected prospects saved in this browser.</p></div></div>
           <div className="toolbar"><h2>{saved.length} saved leads</h2><input className="searchbox" placeholder="Filter saved leads…" value={filter} onChange={e => setFilter(e.target.value)} /></div>
