@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root{font-family:Inter,Arial,sans-serif;color:#182230;background:#f4f6fa;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}
+    .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 60px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:#172b4d;color:white;display:grid;place-items:center;font-weight:800}
+    h1{font-size:24px;margin:0}.sub{color:#667085;font-size:13px;margin-top:5px}
+    .panel{background:white;border:1px solid #e5e9f0;border-radius:16px;padding:20px;box-shadow:0 8px 24px #1018280a}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+    .stat{background:white;border:1px solid #e5e9f0;border-radius:14px;padding:16px}.stat b{font-size:26px;display:block}.stat span{font-size:12px;color:#667085}
+    .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+    input,select,textarea{border:1px solid #d0d5dd;border-radius:9px;padding:10px 11px;background:white;color:#182230;min-width:0}
+    input:focus,select:focus,textarea:focus{outline:2px solid #b8ccff;border-color:#5278db}
+    button{border:0;border-radius:9px;padding:10px 14px;background:#244b9b;color:white;font-weight:650;cursor:pointer}
+    button.secondary{background:#edf2ff;color:#244b9b}button.ghost{background:#f2f4f7;color:#344054}
+    button:disabled{opacity:.5;cursor:wait}
+    .tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:780px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf0f4;font-size:13px;vertical-align:top}th{color:#667085;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+    .pill{display:inline-block;border-radius:99px;background:#eef2f6;padding:5px 8px;font-size:11px;font-weight:700}
+    .empty{text-align:center;color:#667085;padding:40px 12px}.hidden{display:none!important}
+    .formcard{max-width:620px;margin:5vh auto}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:13px;font-weight:650}.field small{color:#667085}
+    .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.notice{padding:12px;border-radius:10px;background:#f1f5ff;color:#344e83;font-size:13px;margin:14px 0}
+    .message{white-space:pre-wrap;max-width:300px;color:#475467}.muted{color:#667085}.actions{display:flex;gap:7px;flex-wrap:wrap}.toast{margin:12px 0;padding:10px 12px;border-radius:9px;background:#e9f8ef;color:#17663b;font-size:13px}.error{background:#fff0ef;color:#a12d26}
+    .settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}
+    @media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start}.formgrid,.settings{grid-template-columns:1fr}.wrap{padding:18px 12px 40px}.panel{padding:15px}h1{font-size:20px}}
+  </style>
+</head>
+<body>
+<? if (page === "capture") { ?>
+  <div class="wrap">
+    <div class="panel formcard">
+      <div class="brand"><div class="logo">EF</div><div><h1>Send an enquiry</h1><div class="sub">We'll get back to you as soon as possible.</div></div></div>
+      <div id="formMsg"></div>
+      <form id="captureForm">
+        <div class="formgrid">
+          <div class="field"><label for="name">Your name *</label><input id="name" required maxlength="120" autocomplete="name"></div>
+          <div class="field"><label for="email">Email *</label><input id="email" type="email" required maxlength="180" autocomplete="email"></div>
+          <div class="field"><label for="phone">Phone</label><input id="phone" maxlength="80" autocomplete="tel"></div>
+          <div class="field"><label for="company">Company</label><input id="company" maxlength="160"></div>
+          <div class="field"><label for="country">Country</label><input id="country" maxlength="100" autocomplete="country-name"></div>
+          <div class="field"><label for="service">What do you need?</label><input id="service" maxlength="160" placeholder="e.g. Consultation, quote, service"></div>
+        </div>
+        <div class="field"><label for="message">How can we help? *</label><textarea id="message" required maxlength="3000" rows="5" placeholder="Tell us a little about what you need..."></textarea></div>
+        <div class="field hidden"><label>Website</label><input id="website" tabindex="-1" autocomplete="off"></div>
+        <div class="field"><label style="font-weight:400"><input id="consent" type="checkbox" required style="min-width:auto;vertical-align:middle"> I agree that this business may contact me about this enquiry.</label></div>
+        <button id="submitBtn" type="submit" style="width:100%">Send enquiry</button>
+        <div class="sub" style="text-align:center;margin-top:12px">Your information is shared with the business receiving this enquiry.</div>
+      </form>
+    </div>
+  </div>
+  <script>
+    const FORM_KEY = <?!= JSON.stringify(formKey) ?>;
+    document.getElementById("captureForm").addEventListener("submit", function(ev){
+      ev.preventDefault(); const btn=document.getElementById("submitBtn"); btn.disabled=true; btn.textContent="Sending...";
+      const payload={name:v("name"),email:v("email"),phone:v("phone"),company:v("company"),country:v("country"),service:v("service"),message:v("message"),website:v("website"),consent:document.getElementById("consent").checked,source:"Website enquiry form"};
+      google.script.run.withSuccessHandler(function(res){document.getElementById("captureForm").classList.add("hidden");showMsg(res.message,false);})
+      .withFailureHandler(function(err){showMsg(err.message||"Could not submit. Please try again.",true);btn.disabled=false;btn.textContent="Send enquiry";}).submitLead(payload,FORM_KEY);
+    });
+    function v(id){return document.getElementById(id).value.trim()}
+    function showMsg(msg,bad){document.getElementById("formMsg").innerHTML='<div class="toast '+(bad?'error':'')+'"></div>';document.querySelector("#formMsg .toast").textContent=msg}
+  </script>
+<? } else { ?>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><div class="logo">EF</div><div><h1>Enquiry Follow-up</h1><div class="sub">A simple customer enquiry system for growing businesses</div></div></div>
+      <button class="secondary" onclick="refresh()">Refresh data</button>
+    </div>
+    <div id="login" class="panel" style="max-width:480px;margin:8vh auto">
+      <h2 style="margin:0 0 8px">Open your workspace</h2><p class="sub">Enter the private admin token created during setup.</p>
+      <div class="field"><label for="token">Private admin token</label><input id="token" type="password" autocomplete="off" placeholder="Paste your admin token"></div>
+      <button onclick="login()">Unlock dashboard</button><div id="loginMsg"></div>
+    </div>
+    <div id="app" class="hidden">
+      <div class="grid">
+        <div class="stat"><b id="total">0</b><span>Total enquiries</span></div>
+        <div class="stat"><b id="newCount">0</b><span>New enquiries</span></div>
+        <div class="stat"><b id="openCount">0</b><span>Open opportunities</span></div>
+        <div class="stat"><b id="overdueCount">0</b><span>Overdue follow-ups</span></div>
+      </div>
+      <div class="panel" style="margin-bottom:16px">
+        <div class="toolbar"><input id="search" placeholder="Search name, email, company..." oninput="render()" style="flex:1;min-width:220px"><select id="statusFilter" onchange="render()"><option value="">All statuses</option><option>New</option><option>Contacted</option><option>Interested</option><option>Converted</option><option>Lost</option></select><button class="ghost" onclick="showSettings()">Settings & form link</button><button class="secondary" onclick="installDigest()">Enable daily summary</button></div>
+        <div id="tableArea" class="tablewrap"></div>
+      </div>
+      <div id="settings" class="panel hidden">
+        <div class="toolbar"><h2 style="margin:0;flex:1">Business settings</h2><button class="ghost" onclick="hideSettings()">Close</button></div>
+        <div class="settings">
+          <div class="field"><label>Business name</label><input id="businessName"></div>
+          <div class="field"><label>Notification email</label><input id="ownerEmail" type="email"></div>
+          <div class="field full"><label>Public enquiry form URL</label><input id="embedUrl" readonly></div>
+          <div class="field full"><small>Share this link with customers or embed it in your website using an iframe. Anyone with this link can submit an enquiry.</small></div>
+        </div>
+        <div class="toolbar"><button onclick="saveSettings()">Save settings</button><button class="secondary" onclick="copyFormLink()">Copy form link</button></div>
+      </div>
+      <div id="toastArea"></div>
+    </div>
+  </div>
+  <script>
+    let token="", leads=[], settings={}, embedUrl="";
+    function login(){token=document.getElementById("token").value.trim();load(true)}
+    function load(first){google.script.run.withSuccessHandler(function(data){leads=data.leads||[];settings=data.settings||{};embedUrl=data.embedUrl||"";document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");document.getElementById("businessName").value=settings.businessName||"";document.getElementById("ownerEmail").value=settings.ownerEmail||"";document.getElementById("embedUrl").value=embedUrl;render();}).withFailureHandler(function(err){if(first){document.getElementById("loginMsg").innerHTML='<div class="toast error"></div>';document.querySelector("#loginMsg .toast").textContent=err.message||"Could not unlock.";}else toast(err.message||"Refresh failed",true)}).getDashboardData(token)}
+    function refresh(){load(false)}
+    function render(){
+      const q=document.getElementById("search").value.toLowerCase(), filter=document.getElementById("statusFilter").value;
+      const filtered=leads.filter(x=>(!filter||x.status===filter)&&(!q||[x.name,x.email,x.company,x.service,x.message].join(" ").toLowerCase().includes(q)));
+      const today=new Date().toISOString().slice(0,10), open=leads.filter(x=>["New","Contacted","Interested"].includes(x.status));
+      document.getElementById("total").textContent=leads.length;document.getElementById("newCount").textContent=leads.filter(x=>x.status==="New").length;document.getElementById("openCount").textContent=open.length;document.getElementById("overdueCount").textContent=open.filter(x=>x.nextFollowUp&&x.nextFollowUp<today).length;
+      if(!filtered.length){document.getElementById("tableArea").innerHTML='<div class="empty">No enquiries yet. Submit a test enquiry using your public form link.</div>';return}
+      const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      document.getElementById("tableArea").innerHTML='<table><thead><tr><th>Customer</th><th>Enquiry</th><th>Status</th><th>Next follow-up</th><th>Actions</th></tr></thead><tbody>'+filtered.map(x=>'<tr><td><b>'+esc(x.name)+'</b><br><span class="muted">'+esc(x.email)+'</span><br><span class="muted">'+esc(x.company)+'</span></td><td><b>'+esc(x.service)+'</b><div class="message">'+esc(x.message)+'</div></td><td><select onchange="changeStatus(\''+esc(x.id)+'\',this.value)">'+["New","Contacted","Interested","Converted","Lost"].map(s=>'<option '+(x.status===s?'selected':'')+'>'+s+'</option>').join("")+'</select></td><td><input type="date" value="'+esc(x.nextFollowUp)+'" onchange="changeDate(\''+esc(x.id)+'\',this.value)"></td><td><div class="actions"><button class="secondary" onclick="draft(\''+esc(x.id)+'\')">Create reply draft</button></div></td></tr>').join("")+'</tbody></table>';
+    }
+    function changeStatus(id,status){google.script.run.withSuccessHandler(refresh).withFailureHandler(e=>toast(e.message,true)).updateLead(token,id,{status:status})}
+    function changeDate(id,date){google.script.run.withSuccessHandler(refresh).withFailureHandler(e=>toast(e.message,true)).updateLead(token,id,{nextFollowUp:date})}
+    function draft(id){const note=prompt("Optional personal note to include in the reply draft:","");if(note===null)return;google.script.run.withSuccessHandler(r=>toast(r.message,false)).withFailureHandler(e=>toast(e.message,true)).createFollowUpDraft(token,id,note)}
+    function showSettings(){document.getElementById("settings").classList.remove("hidden")}
+    function hideSettings(){document.getElementById("settings").classList.add("hidden")}
+    function saveSettings(){google.script.run.withSuccessHandler(()=>{toast("Settings saved.");refresh()}).withFailureHandler(e=>toast(e.message,true)).saveSettings(token,{businessName:document.getElementById("businessName").value,ownerEmail:document.getElementById("ownerEmail").value})}
+    function copyFormLink(){const el=document.getElementById("embedUrl");el.select();document.execCommand("copy");toast("Form link copied.")}
+    function installDigest(){google.script.run.withSuccessHandler(r=>toast(r.message)).withFailureHandler(e=>toast(e.message,true)).installDailySummary(token)}
+    function toast(msg,bad){const el=document.getElementById("toastArea");el.innerHTML='<div class="toast '+(bad?'error':'')+'"></div>';el.firstChild.textContent=msg}
+  </script>
+<? } ?>
+</body>
+</html>
